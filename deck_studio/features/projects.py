@@ -17,6 +17,7 @@
 - POST /api/projects/remove {path}: a registered project leaves the list -> {path}; its folder and data stay.
 A project's studio is a child of the studio that starts it, or the one already running on its data dir."""
 import asyncio
+import json
 import os
 import re
 import sys
@@ -89,14 +90,14 @@ def is_default(path):
     return bool(DEFAULT_KIT) and key(path) == key(DEFAULT_KIT)
 
 
-def projects_folder(state=None):
+def projects_folder(config):
     """Where new projects go: %USERPROFILE%\\Deck Studio, or the config's projectsFolder."""
-    return Path(state and state.config.get("projectsFolder") or Path.home() / "Deck Studio")
+    return Path(config.get("projectsFolder") or Path.home() / "Deck Studio")
 
 
 def default_folder(state, name):
     """<projects folder>\\<name>, without the characters LaTeX refuses in a path (as the panel suggests it)."""
-    return projects_folder(state) / (" ".join(TEX_UNSAFE.sub("", name).split()).strip(" .") or "Projeto")
+    return projects_folder(state.config) / (" ".join(TEX_UNSAFE.sub("", name).split()).strip(" .") or "Projeto")
 
 
 def free(folder):
@@ -184,7 +185,7 @@ def list_projects(request: Request):
                  **({} if Path(p["path"]).is_dir() else {"missing": True})}
                 for p in reversed(projects.registry(state.home))]
     return {"current": {"name": BUILTIN if on_default else state.config["title"], "path": str(state.kit_root)},
-            "projects": [*builtin, *imported], "projectsFolder": str(projects_folder(state))}
+            "projects": [*builtin, *imported], "projectsFolder": str(projects_folder(state.config))}
 
 
 def context_path(name):
@@ -413,18 +414,23 @@ async def remove_project(request: Request):
     return {"path": gone[0]["path"]}
 
 
-def starter(home):
+def starter(home, config_path=None):
     """The project a studio opens when it is given no kit (no --kit, no STUDIO_KIT): the newest of the list whose
-    folder is there. With none, a first one, made from the template with no sources, in the projects folder and in
-    the list like any other. Returns (its folder, whether it was made now)."""
-    known = projects.registry(home)
-    for p in reversed(known):
-        if (Path(p["path"]) / "studio.json").is_file():
-            return p["path"], False
-    folder = free(projects_folder() / STARTER)
-    slug = projects.reserve(home, STARTER, {p["slug"] for p in known})
-    projects.create_from_files(folder, STARTER, slug, "html", "pt", {}, "")
-    projects.register(home, projects.entry(STARTER, slug, folder, "html", "pt"))
+    folder is there. With none, a first one, made from the template with no sources, in the projects folder (the
+    --config file's projectsFolder, if it names one) and in the list like any other. Returns (its folder, whether it
+    was made now). The registry lock spans reading the list, making the project and registering it: two studios
+    started at once make one project, and the second one opens it."""
+    config = json.loads(Path(config_path).read_text(encoding="utf-8")) if config_path else {}
+    with projects.registry_lock(home):
+        known = projects.registry(home)
+        for p in reversed(known):
+            if (Path(p["path"]) / "studio.json").is_file():
+                return p["path"], False
+        folder = free(projects_folder(config) / STARTER)
+        slug = projects.reserve(home, STARTER, {p["slug"] for p in known})
+        projects.create_from_files(folder, STARTER, slug, "html", "pt", {}, "")
+        # save_registry, not register: register takes the lock held here
+        projects.save_registry(home, [*known, projects.entry(STARTER, slug, folder, "html", "pt")])
     return str(folder), True
 
 

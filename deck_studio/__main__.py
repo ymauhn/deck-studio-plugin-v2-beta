@@ -113,7 +113,9 @@ async def main(args):
     first_run = False
     if not args.kit:
         from deck_studio.features.projects import starter  # here: that module imports this one
-        args.kit, first_run = starter(home)
+        args.kit, first_run = starter(home, args.config)
+        if first_run:  # the same flag picks the #projetos link below; tests/e2e/test_first_run.py reads this line
+            print(f"Primeira abertura: criei o projeto em {args.kit}.", flush=True)
     data = Path(args.data) if args.data else default_data(args.kit, home)
     if data is None:
         print("Esta pasta é um projeto do Deck Studio fora da lista de projetos. Para abri-lo, dê a ele uma pasta de "

@@ -16,18 +16,23 @@ from deck_studio.core import plataforma
 from tests.e2e.conftest import ROOT, SCENARIOS, _read_url, wait_until
 
 
-@contextmanager
-def no_kit_studio(profile):
-    """`python -m deck_studio` with no kit, the user's folder being `profile`; yields its launch URL."""
+def start_no_kit(profile):
+    """`python -m deck_studio` with no kit, the user's folder being `profile`."""
     profile = profile.resolve()  # the long form of a Windows short name (the CI's %TEMP%), as the studio names paths
     env = {k: v for k, v in os.environ.items() if k != "STUDIO_KIT"}
     env.update(USERPROFILE=str(profile), HOME=str(profile))
-    proc = subprocess.Popen(
+    return subprocess.Popen(
         [sys.executable, "-m", "deck_studio", "--home", str(profile / "home"), "--port", "0", "--no-open",
          "--fake-agent", str(SCENARIOS)],
         cwd=ROOT, stdout=subprocess.PIPE, text=True, encoding="utf-8", env=env, **plataforma.NEW_GROUP)
+
+
+@contextmanager
+def no_kit_studio(profile, lines=None):
+    """A studio started with no kit; yields its launch URL, and its output goes into `lines`."""
+    proc = start_no_kit(profile)
     try:
-        yield _read_url(proc, 60)
+        yield _read_url(proc, 60, lines)
     finally:
         plataforma.kill_tree(proc.pid)
         proc.wait()
@@ -35,8 +40,11 @@ def no_kit_studio(profile):
 
 def test_with_no_kit_the_studio_makes_a_first_project_and_the_next_start_opens_it_again(tmp_path):
     folder = tmp_path.resolve() / "Deck Studio" / "Primeira apresentação"
-    for _ in range(2):
-        with no_kit_studio(tmp_path) as url:
+    for first in (True, False):
+        lines = []
+        with no_kit_studio(tmp_path, lines) as url:
+            # only the first start says it made the project; the same flag gives its browser tab the #projetos link
+            assert (f"Primeira abertura: criei o projeto em {folder}." in lines) is first, lines
             listed = projects.call(url, "/api/projects")
             assert listed["current"] == {"name": "Primeira apresentação", "path": str(folder)}
             (project,) = listed["projects"]  # no default kit in the list, and no second first project
@@ -50,6 +58,26 @@ def test_with_no_kit_the_studio_makes_a_first_project_and_the_next_start_opens_i
                                timeout=60, message="the first build")
             assert build["ok"], build
     assert [p.name for p in folder.parent.iterdir()] == ["Primeira apresentação"]
+
+
+def test_two_studios_started_at_once_with_no_kit_make_one_first_project(tmp_path):
+    procs = [start_no_kit(tmp_path) for _ in range(2)]  # as two double clicks on Abrir Deck Studio.cmd
+    try:
+        urls = []
+        for proc in procs:  # the second one opens the first one's project: it shows its URL, or ends while it starts
+            try:
+                urls.append(_read_url(proc, 60))
+            except RuntimeError:
+                pass
+        assert urls
+        home = tmp_path.resolve() / "home"
+        assert [p["slug"] for p in projects.registry(home)] == ["primeira-apresentacao"]
+        assert [p.name for p in (home / "projects").iterdir()] == ["primeira-apresentacao"]
+        assert [p.name for p in (tmp_path / "Deck Studio").iterdir()] == ["Primeira apresentação"]
+    finally:
+        for proc in procs:
+            plataforma.kill_tree(proc.pid)
+            proc.wait()
 
 
 def test_a_link_that_ends_in_projetos_opens_on_the_projetos_panel(tmp_path, page):
