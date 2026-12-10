@@ -42,6 +42,8 @@ uv run --no-project python scripts/montar_artefato.py
 
 Tudo o que vem de um arquivo aberto, do Claude ou de quem digita entra na página como texto. Um arquivo aberto é lido num documento inerte e refeito nó por nó, só com os elementos e atributos de uma lista fechada: `<script>`, `<style>`, `<iframe>`, formulários, `on...=`, `javascript:` e URLs externas ficam de fora, e a página avisa quantos itens ficaram. As ferramentas do Claude recebem texto puro, nunca HTML. O rascunho do navegador passa pela mesma limpeza ao voltar.
 
+Os atributos `data-*` (a parte do slide, as opções de um gráfico) passam como vieram, como texto de atributo. Por isso o motor do deck exportado, o mesmo do modelo de projeto, também os trata como texto: a parte acima do título e o título na vista do apresentador nunca viram HTML. Os testes abrem o deck exportado de um arquivo hostil e de um pedido do Claude e conferem que nada roda.
+
 ## Publicar
 
 Quem publica é o dono. Nada aqui publica sozinho.
@@ -85,4 +87,4 @@ As capacidades do artefato não existem fora do claude.ai. Os substitutos dos te
 5. **Dentro do quadro do artefato:** o botão **Abrir**, arrastar um arquivo, a edição com dois cliques, o toque duplo no celular e as setas do teclado, que só chegam à página quando o quadro tem o foco.
 6. **O rascunho** no navegador, que pode não existir no quadro do artefato. Sem ele a página funciona, mas recarregar perde o deck.
 7. **A revisão para abrir fora da organização**, que roda depois de publicar e decide se o link público funciona.
-8. **O link do repositório.** Ele aponta para `github.com/ymauhn/deck-studio`, que hoje redireciona para o nome atual do repositório.
+8. **O rodapé.** O link aponta para o nome atual do repositório, `github.com/ymauhn/deck-studio-plugin-v2-beta`: troque-o se o nome mudar. O rodapé diz "público", e não "de código aberto", porque a raiz do repositório não tem licença (só `plugin/` tem, a AGPL-3.0). O convite leva ao app, que hoje usa só a assinatura do Claude e não aceita chave de API: o dono resolve isso, ou suaviza o convite, antes de distribuir.

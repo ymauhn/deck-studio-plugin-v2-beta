@@ -179,7 +179,7 @@ body.dropping .deckhost { outline: 3px dashed var(--c1); outline-offset: 3px; }
     <p class="hint" id="chat-off" hidden></p>
   </main>
 
-  <p class="foot">Esta versão não faz Beamer, build com Node, PDF nem projetos a partir de um artigo, e mostra os passos de cada slide todos de uma vez. O Deck Studio completo, de código aberto, está em <a id="repo" href="https://github.com/ymauhn/deck-studio" rel="noopener">github.com/ymauhn/deck-studio</a>. Powered by Claude; projeto independente, sem vínculo com a Anthropic.</p>
+  <p class="foot">Esta versão não faz Beamer, build com Node, PDF nem projetos a partir de um artigo, e mostra os passos de cada slide todos de uma vez. O código do Deck Studio completo é público e está em <a id="repo" href="https://github.com/ymauhn/deck-studio-plugin-v2-beta" rel="noopener">github.com/ymauhn/deck-studio-plugin-v2-beta</a>. Powered by Claude; projeto independente, sem vínculo com a Anthropic.</p>
 </div>
 
 <!-- the deck kit's own files (shell, CSS, engine and components), put here by scripts/montar_artefato.py -->
@@ -991,8 +991,12 @@ async function ask(text) {
   asking = new AbortController();
   busy(true);
   try {
-    const { text: answer, truncated } = await sample([{ role: 'user', content: RULES }, ...turns, { role: 'user', content: `${context()}\n\nThe author asks:\n${text}` }], {
+    // the rules head the first user turn: never two user turns in a row
+    const input = [...turns, { role: 'user', content: `${context()}\n\nThe author asks:\n${text}` }];
+    input[0] = { role: 'user', content: `${RULES}\n\n${input[0].content}` };
+    const { text: answer, truncated } = await sample(input, {
       tools: toolsFor(addAction), signal: asking.signal, modelTier: $('chat-tier').value === 'default' ? 'default' : 'quick',
+      cache: false, // a chat: the same request after an undo must reach Claude again, not a replay
       onText: ({ text: soFar }) => { bubble.textContent = soFar; scrollLog(); },
     });
     bubble.textContent = truncated ? `${answer}\n(A resposta foi cortada.)` : answer;
