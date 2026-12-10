@@ -28,7 +28,7 @@ window.__saved = [];
 window.claude = { use: async (name) => {
   if (name === 'downloads') return { save: async (f) => { window.__saved.push({ filename: f.filename, data: String(f.data) }); return { status: 'saved' }; } };
   if (name !== 'sample') return null;
-  const sample = async (input, opts) => { window.__asked = input; return window.__script(input, opts); };
+  const sample = async (input, opts) => { window.__asked = input; window.__cache = opts.cache; return window.__script(input, opts); };
   sample.limits = async () => ({ maxPromptBytes: 262144, tools: { maxCount: 16 } });
   return sample;
 } };
@@ -188,7 +188,7 @@ def test_exports_present_build_and_reopen(page, artefato, errors, tmp_path):
 # a 1x1 PNG, the image that comes along with the slides
 PNG = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==")
 HOSTILE = """<!doctype html><html lang="en"><head><title>Hostile</title><script>window.__pwned = 1</script></head><body>
-<section class="slide" id="a" onclick="window.__pwned = 1" data-loc="x:1:1">
+<section class="slide" id="a" onclick="window.__pwned = 1" data-loc="x:1:1" data-part="<img src=x onerror='window.__pwned = 1'>">
 <h2 class="title" onmouseover="window.__pwned = 1">Kept title</h2>
 <script>window.__pwned = 1</script>
 <style>body { display: none }</style>
@@ -203,6 +203,7 @@ HOSTILE = """<!doctype html><html lang="en"><head><title>Hostile</title><script>
 <rect width="5" height="5" fill="url(https://example.com/paint.svg#p)" onload="window.__pwned = 1"></rect>
 <foreignObject><img src="x" onerror="window.__pwned = 1"></foreignObject><use href="https://example.com/s.svg#a"></use></svg>
 <math><mtext><img src="x" onerror="window.__pwned = 1"></mtext></math>
+<p><span data-component="NUMERO" data-opts='{"valor": 3, "sufixo": " <img src=x onerror=window.__pwned=1>"}'>3</span></p>
 </section>
 <section class="slide" id="a"><h2 class="title">Same id</h2></section>
 <section class="slide"><h2 class="title">No id</h2></section>
@@ -223,11 +224,15 @@ def test_a_loaded_deck_is_cleaned(page, artefato, errors):
     page.locator(SLIDES).first.locator("a", has_text="good link").click()  # a link in a slide goes nowhere here
     title_of(page, 1).hover()
     kit, _ = download(page, "kit")
+    deck, _ = download(page, "deck")
     assert page.evaluate("window.__pwned") is None
     assert not [u for u in asked if "example.com" in u]
+    # data-* values stay as they came, as attribute text: the engine that reads them must treat them as text
+    assert 'data-part="' in kit and 'data-component="NUMERO"' in kit
+    inert = re.sub(r'data-(part|opts)="[^"]*"', "", kit)
     for gone in ("script", "__pwned", "javascript:", "onerror", "onclick", "url(", "iframe", "<form", "<input",
                  "foreignObject", "pixel.png", "data-loc", "<style", "<math", "svg link", "figura.png", "x.png"):
-        assert gone not in kit, gone
+        assert gone not in inert, gone
     for kept in ("Kept title", 'href="https://example.com/ok"', 'src="data:image/png;base64,iVBOR', 'src="img/falta.png"',
                  "color: red", "width: 10px",
                  "svg text", "styled"):
@@ -235,6 +240,12 @@ def test_a_loaded_deck_is_cleaned(page, artefato, errors):
     ids = re.findall(r'<section class="slide" id="([^"]*)"', kit)
     assert len(ids) == 3 and len(set(ids)) == 3 and all(ids)  # the kit's build asks for an id of its own per slide
     assert errors == []
+
+    # the deck ready to present runs the kit's engine, which draws the part and the components: still only text
+    page.set_content(deck)
+    expect(page.locator("section.slide").first.locator(".hd > .part")).to_have_text("<img src=x onerror='window.__pwned = 1'>")
+    expect(page.locator("section.slide").first.locator("[data-component]")).to_contain_text("<img src=x")
+    assert page.evaluate("window.__pwned") is None
 
 
 # what "Claude" does in the chat test: it calls every page tool, then answers with text that looks like markup
@@ -276,9 +287,10 @@ def test_chat_edits_the_deck_through_the_page_tools(page, artefato, errors):
     expect(page.locator("#chat-log .msg.claude .body")).to_have_text("Feito: <b>quatro</b> mudanças.")
     assert page.locator("#chat-log b").count() == 0 and page.evaluate("window.__pwned") is None
 
-    # what the page sent: the rules, then the current slide with the selected box marked
+    # what the page sent: one user turn, the rules at its head, then the current slide with the selected box marked
     asked = page.evaluate("window.__asked")
-    assert asked[0]["role"] == "user" and "Deck Studio" in asked[0]["content"]
+    assert [m["role"] for m in asked] == ["user"] and asked[0]["content"].startswith("You are the assistant inside Deck Studio")
+    assert page.evaluate("window.__cache") is False  # a chat is never a replay
     sent = json.loads(asked[-1]["content"].split("\n\nThe author asks:")[0].split(":\n")[-1])
     assert asked[-1]["content"].endswith("The author asks:\nArrume este slide")
     assert [b for b in sent["boxes"] if b.get("selected")] == [{"ref": "b2", "is": "p.accent.col-b.f", "columns": "6-12",
@@ -319,6 +331,15 @@ def test_chat_edits_the_deck_through_the_page_tools(page, artefato, errors):
     page.click('[data-copy="kit"]')
     assert page.input_value("#copy-text").count('<section class="slide') == 6
     assert errors == []
+
+    # in the exported deck, the presenter view shows Claude's title as text too
+    page.set_content(saved[0]["data"])
+    page.evaluate("window.open = () => null")  # the presenter in the page itself, not in a second window
+    page.keyboard.type("2")
+    page.keyboard.press("Enter")
+    page.keyboard.press("p")
+    expect(page.locator("#pv-notes h3")).to_have_text('Do Claude <img src=x onerror="window.__pwned = 1">')
+    assert page.evaluate("window.__pwned") is None
 
 
 def test_chat_leaves_when_the_person_refuses(page, artefato, errors):
