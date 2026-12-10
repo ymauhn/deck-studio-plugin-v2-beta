@@ -1,13 +1,13 @@
 ---
 name: instalar-studio
-description: "Instala ou atualiza o app Deck Studio completo (o studio com chat dentro da página) neste computador, a partir do repositório privado ymauhn/deck-studio. Use quando o dono pedir para gerar, instalar, montar ou atualizar o Deck Studio, o studio com chat ou o app local num computador novo. Para o editor simples, sem chat, use a skill deck-studio:editar-slide."
+description: "Instala ou atualiza o app Deck Studio completo (o studio com chat dentro da página) neste computador, a partir do repositório ymauhn/deck-studio. Use quando o autor pedir para gerar, instalar, montar ou atualizar o Deck Studio, o studio com chat ou o app local num computador novo. Para o editor simples, sem chat, use a skill deck-studio:editar-slide."
 ---
 
 # Instalar o Deck Studio com chat
 
-O app é o Deck Studio do dono: o deck, o chat com o Claude, Desfazer, Beamer e Projetos, numa página local. O chat roda pelo Claude Agent SDK, com o login do Claude Code deste computador, ou seja, a assinatura de quem está logado aqui. O app apaga as variáveis `ANTHROPIC_*` ao abrir e nunca usa chave de API.
+O app é o Deck Studio completo: o deck, o chat com o Claude, Desfazer, Beamer e Projetos, numa página local. O chat roda pelo Claude Agent SDK, com o login do Claude Code deste computador, ou seja, a assinatura de quem está logado aqui. O app apaga as variáveis `ANTHROPIC_*` ao abrir e nunca usa chave de API.
 
-Ele vem do repositório **privado** `ymauhn/deck-studio`. É para o uso pessoal do dono, nos computadores dele. Se o clone falhar por falta de acesso (404, "Repository not found" ou 403), pare e diga, no idioma do autor: este app é pessoal do dono do repositório; o editor visual do plugin (`deck-studio:editar-slide`) faz a edição por clique sem o app.
+Ele vem do repositório público `ymauhn/deck-studio`. A raiz dele ainda não tem licença escolhida (`docs/LICENCA-A-DECIDIR.md`, no repositório): diga isso ao autor antes de instalar. Se o clone falhar (404, "Repository not found" ou 403), pare e mostre o erro, no idioma do autor; o editor visual do plugin (`deck-studio:editar-slide`) faz a edição por clique sem o app.
 
 ## Passos
 
@@ -31,7 +31,8 @@ Fale com o autor no idioma em que ele escreve. Use caminhos entre aspas.
 
 ## O deck que abre
 
-- Sem `--kit`, o app abre o kit da defesa NEXUS-GO em `C:\Users\<usuário>\OneDrive\Desktop\nexusgo_deck_kit`. Se o OneDrive deste computador não tem essa pasta, o app abre do mesmo jeito; o autor usa o botão **Projetos** para criar uma apresentação a partir de um PDF ou abrir uma que já existe.
+- Sem `--kit`, o app abre o projeto mais novo da lista de **Projetos**. Na primeira vez ele cria um projeto vazio, **Primeira apresentação**, na pasta `Deck Studio` do usuário, e abre no painel **Projetos**, onde o autor cria uma apresentação a partir de um PDF ou de uma pasta.
+- Kit no formato NEXUS-GO: com a variável de ambiente `STUDIO_KIT` apontando para a pasta dele, é ele que abre sem `--kit`.
 - Outro deck: `Abrir Deck Studio.cmd --kit "<pasta do deck>"` (ou o mesmo `--kit` no Linux).
 - Os chats e o histórico ficam em `%LOCALAPPDATA%\deck-studio` (Linux: `~/.local/share/deck-studio`), um por computador. Eles não vêm do outro computador.
 
