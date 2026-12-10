@@ -43,7 +43,7 @@ How to write them:
 - **Credentials** (`docs/DISTRIBUICAO.md`, `deck_studio/features/connection.py`):
   - The chats run the Claude Code the person installed and signed in to, unmodified (`cli_path`), never the copy bundled with the SDK.
   - No login screen in the app, ever. Never ask for, read, store or forward a password or a token. Never read `~/.claude/.credentials.json`.
-  - An API key is used only when the person chose it on the Conexão screen. The server deletes every `ANTHROPIC_*` and `CLAUDE*` variable from its own environment at startup; its `ANTHROPIC_API_KEY` stays in memory and goes to a chat's SDK child (and to a project's studio) only under that choice. Every other child runs without it.
+  - An API key is used only when the person chose it on the Conexão screen. The server deletes every `ANTHROPIC_*` and `CLAUDE*` variable from its own environment at startup; its `ANTHROPIC_API_KEY` stays in memory. A project's studio always gets it, in its environment, since the choice may change while that studio is open; a chat's SDK child gets it only under the choice, together with `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB=1`, so the shell commands the agent runs never see it. A chat reconnects on its next message when the choice changed, in any window. Every other child runs without it.
   - Never print, log, write to a file or send to the page a secret. `tests/e2e/test_connection.py` fails when the key shows up in any of them.
   - Brand: say "roda com o Claude Code" in plain text; never put "Claude Code" or "Anthropic" in the name of the product or of a feature.
 - **Server scope:** the server binds to 127.0.0.1 only and requires the per-launch token.

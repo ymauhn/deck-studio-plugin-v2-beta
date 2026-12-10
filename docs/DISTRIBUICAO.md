@@ -25,7 +25,7 @@ Trechos da página [Legal and compliance](https://code.claude.com/docs/en/legal-
 4. **O Deck Studio faz duas perguntas ao executável,** as duas só de leitura, sem abrir sessão e sem chamar modelo:
    - `claude --version`: a versão e se ele responde;
    - `claude auth status`: se há login, de que tipo (`authMethod`) e de que plano (`subscriptionType`). O e-mail, a organização e os outros campos dessa resposta são descartados.
-5. **A tela Conexão mostra o resultado.** Ela abre sozinha na primeira vez e sempre que falta alguma coisa, e fica a um clique na barra de cima.
+5. **A tela Conexão mostra o resultado.** Ela abre sozinha na primeira vez, quando a página abre e falta alguma coisa, e quando uma mensagem não sai porque não há um Claude Code para rodar. Fica a um clique na barra de cima.
    - Sem o Claude Code: o link da página oficial de instalação.
    - Com o Claude Code e sem login: o comando `claude auth login`, para a pessoa rodar no terminal dela.
 6. **O chat roda esse executável, sem modificação.** O app passa o caminho dele ao Agent SDK (`cli_path` em `ClaudeAgentOptions`). A cópia do Claude Code que vem dentro do pacote do SDK nunca roda: sem um Claude Code instalado, o chat não abre e manda a pessoa à tela Conexão.
@@ -35,7 +35,9 @@ Trechos da página [Legal and compliance](https://code.claude.com/docs/en/legal-
 
 - A pessoa define `ANTHROPIC_API_KEY` no terminal antes de abrir o Deck Studio.
 - A chave só é usada depois que a pessoa a escolhe na tela Conexão. Uma chave no ambiente, sozinha, nunca muda o chat para cobrança pela API.
-- O app tira a chave do próprio ambiente ao abrir e a guarda só na memória. Ela vai para o processo do Claude Code de cada chat, e para o studio de cada projeto aberto, sempre pelo ambiente do processo, nunca pela linha de comando.
+- O app tira a chave do próprio ambiente ao abrir e a guarda só na memória. Ela vai sempre para o studio de cada projeto aberto, e para o processo do Claude Code de um chat só com a escolha. Vai sempre pelo ambiente do processo, nunca pela linha de comando.
+- Junto com a chave, o chat recebe `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB=1`: o Claude Code guarda a chave para as próprias chamadas e a tira dos processos que ele abre (Bash, PowerShell, hooks). Um `echo $ANTHROPIC_API_KEY` que o agente rode, por engano ou por uma instrução escondida num PDF, não mostra nada.
+- A escolha vale para todas as janelas: cada chat confere a escolha no começo de cada mensagem e reconecta quando ela mudou.
 - A tela sabe se existe uma chave, e nunca qual.
 - O arquivo `connection.json`, na pasta de dados do app, guarda só a escolha (`claude` ou `api-key`) e se a tela já foi vista.
 

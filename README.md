@@ -59,10 +59,10 @@ São três painéis: **Arquivos**, **Deck** e **Chat**.
 
 O Deck Studio roda com o Claude Code que você mesmo instalou, sem modificá-lo. Ele não tem tela de login e não pede, lê nem guarda senha ou token.
 
-- **Conexão,** na barra de cima, mostra onde o Claude Code foi encontrado, a versão, se ele responde e se há login. A tela abre sozinha na primeira vez e sempre que falta alguma coisa.
-- **Sem o Claude Code:** a tela traz o link da página oficial de instalação, [code.claude.com/docs/en/setup](https://code.claude.com/docs/en/setup). Se ele estiver fora do PATH e dos lugares usuais, abra o app com `--claude "<caminho>"`.
+- **Conexão,** na barra de cima, mostra onde o Claude Code foi encontrado, a versão, se ele responde e se há login. A tela abre sozinha na primeira vez, quando a página abre e falta alguma coisa, e quando uma mensagem não sai porque não há um Claude Code para rodar.
+- **Sem o Claude Code:** a tela traz o link da página oficial de instalação, [code.claude.com/docs/en/setup](https://code.claude.com/docs/en/setup). Se ele estiver fora do PATH e dos lugares usuais, abra o app com `--claude "<caminho>"`. No Windows, aponte para o `claude.exe`: o atalho `claude.cmd` do npm não roda.
 - **Sem login:** num terminal, rode `claude auth login` e entre com a sua conta. Depois, clique em **Conferir de novo**.
-- **Chave de API:** defina `ANTHROPIC_API_KEY` no terminal antes de abrir o Deck Studio e escolha a chave na tela Conexão. Ela fica só na memória do app: não vai para arquivo, tela nem registro. Sem essa escolha, o app nunca usa a chave, e recusa um chat que a usaria.
+- **Chave de API:** defina `ANTHROPIC_API_KEY` no terminal antes de abrir o Deck Studio e escolha a chave na tela Conexão. Ela fica só na memória do app: não vai para arquivo, tela nem registro, e os comandos de terminal que o agente roda não a enxergam. Trocar a escolha vale para todas as janelas a partir da próxima mensagem de cada chat. Sem essa escolha, o app nunca usa a chave, e recusa um chat que a usaria.
 - As regras que esta tela segue, e o que falta antes de distribuir o app, estão em `docs/DISTRIBUICAO.md`.
 
 Deck Studio é um projeto independente, sem vínculo com a Anthropic.
