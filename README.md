@@ -30,7 +30,9 @@ uv run --no-sync python -m playwright install chromium
 
 O último comando baixa o Chromium que o app usa nas capturas dos slides e no PDF.
 
-### Windows (testado em 10/12/2026, Windows 11)
+### Windows (testado em 10/12/2026, no Windows 11)
+
+O que foi testado: os quatro comandos num clone novo e a abertura pelo terminal, até o primeiro projeto aparecer na página. O chat com o Claude de verdade e os passos 1, 2 e 4 não foram refeitos.
 
 1. Instale o Git for Windows (git-scm.com). Ele traz o Git Bash e o Perl que o `latexmk` usa.
 2. Instale o `uv`: `powershell -c "irm https://astral.sh/uv/install.ps1 | iex"`.
@@ -49,7 +51,7 @@ O CI roda os testes no Ubuntu a cada PR, mas este passo a passo não foi refeito
 
 ### macOS (não testado)
 
-Nenhum teste roda em macOS, nem aqui nem no CI. O código fora do Windows segue o mesmo caminho do Linux, então deve funcionar; se não funcionar, abra uma issue.
+Nenhum teste roda em macOS, nem nesta revisão nem no CI. O código fora do Windows segue o mesmo caminho do Linux, então deve funcionar; se não funcionar, abra uma issue.
 
 1. Instale as ferramentas de linha de comando da Apple (`xcode-select --install`, que traz o Git) e o `uv`: `curl -LsSf https://astral.sh/uv/install.sh | sh`.
 2. Rode os quatro comandos acima.
@@ -61,7 +63,7 @@ Nenhum teste roda em macOS, nem aqui nem no CI. O código fora do Windows segue 
 - O navegador abre sozinho. Se o Deck Studio já estiver aberto, abrir de novo só mostra o endereço do que está rodando.
 - **Na primeira vez,** o app cria um projeto vazio, **Primeira apresentação**, na pasta `Deck Studio` do seu usuário, e abre no painel **Projetos**. Ali você solta um PDF ou escolhe uma pasta para criar a sua apresentação.
 - **Nas outras vezes,** ele abre o projeto mais novo da lista de **Projetos**.
-- **Outro deck:** `--kit "<pasta>"` abre a pasta que você indicar.
+- **Outro deck:** `--kit "<pasta>"` abre a pasta que você indicar: um projeto da lista de **Projetos** ou um kit NEXUS-GO.
 - **Kit no formato NEXUS-GO** (sem `studio.json`, com build em Node): aponte a variável de ambiente `STUDIO_KIT` para a pasta dele. Ele passa a ser o deck que abre sem `--kit` e aparece em **Projetos** como "NEXUS-GO (kit da defesa)".
 - **Dados do app:** chats, histórico e compilações do Beamer ficam em `%LOCALAPPDATA%\deck-studio` no Windows e em `~/.local/share/deck-studio` no Linux e no macOS. Nada disso vai para a pasta do deck.
 
