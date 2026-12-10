@@ -313,6 +313,7 @@ function cleanAttr(tag, name, value, images) {
   }
   if (/^(data|aria)-[\w.-]+$/.test(name)) return name === 'data-loc' ? null : value; // data-loc: the studio build's own
   if (!ATTRS.has(name)) return null;
+  if (value.includes('\\')) return null; // fill, stroke, clip-path... are read as CSS, where u\72 l( is url(
   if (/url\s*\(/i.test(value) && !/^url\(#[\w:.-]+\)$/.test(value.trim())) return null; // a paint server of this slide only
   return value;
 }

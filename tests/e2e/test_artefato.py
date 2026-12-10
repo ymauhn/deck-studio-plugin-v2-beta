@@ -201,9 +201,12 @@ HOSTILE = """<!doctype html><html lang="en"><head><title>Hostile</title><script>
 <form action="https://example.com/"><input name="q" autofocus onfocus="window.__pwned = 1"><button>go</button></form>
 <svg viewBox="0 0 10 10"><script>window.__pwned = 1</script><a xlink:href="javascript:window.__pwned = 1"><text>svg link</text></a><text>svg text</text>
 <rect width="5" height="5" fill="url(https://example.com/paint.svg#p)" onload="window.__pwned = 1"></rect>
+<rect width="5" height="5" fill="u\\72 l(https://example.com/esc-fill.svg#p)" stroke="u\\rl(https://example.com/esc-stroke.svg#p)"
+ clip-path="\\75 rl(https://example.com/esc-clip.svg#p)" marker-end="u\\72 l(https://example.com/esc-marker.svg#p)"></rect>
 <foreignObject><img src="x" onerror="window.__pwned = 1"></foreignObject><use href="https://example.com/s.svg#a"></use></svg>
 <math><mtext><img src="x" onerror="window.__pwned = 1"></mtext></math>
 <p><span data-component="NUMERO" data-opts='{"valor": 3, "sufixo": " <img src=x onerror=window.__pwned=1>"}'>3</span></p>
+<div data-component="BARRAS" data-opts='{"itens": [{"rotulo": "a", "valor": 3, "cor": "url(https://example.com/cor.svg#p)"}]}'></div>
 </section>
 <section class="slide" id="a"><h2 class="title">Same id</h2></section>
 <section class="slide"><h2 class="title">No id</h2></section>
@@ -244,8 +247,10 @@ def test_a_loaded_deck_is_cleaned(page, artefato, errors):
     # the deck ready to present runs the kit's engine, which draws the part and the components: still only text
     page.set_content(deck)
     expect(page.locator("section.slide").first.locator(".hd > .part")).to_have_text("<img src=x onerror='window.__pwned = 1'>")
-    expect(page.locator("section.slide").first.locator("[data-component]")).to_contain_text("<img src=x")
+    expect(page.locator("section.slide").first.locator('[data-component="NUMERO"]')).to_contain_text("<img src=x")
+    expect(page.locator("section.slide").first.locator('[data-component="BARRAS"] rect.bar')).to_have_attribute("fill", "var(--ink-2)")
     assert page.evaluate("window.__pwned") is None
+    assert not [u for u in asked if "example.com" in u]  # nor the deck: a colour of data-opts never becomes a url()
 
 
 # what "Claude" does in the chat test: it calls every page tool, then answers with text that looks like markup

@@ -42,7 +42,7 @@ uv run --no-project python scripts/montar_artefato.py
 
 Tudo o que vem de um arquivo aberto, do Claude ou de quem digita entra na página como texto. Um arquivo aberto é lido num documento inerte e refeito nó por nó, só com os elementos e atributos de uma lista fechada: `<script>`, `<style>`, `<iframe>`, formulários, `on...=`, `javascript:` e URLs externas ficam de fora, e a página avisa quantos itens ficaram. As ferramentas do Claude recebem texto puro, nunca HTML. O rascunho do navegador passa pela mesma limpeza ao voltar.
 
-Os atributos `data-*` (a parte do slide, as opções de um gráfico) passam como vieram, como texto de atributo. Por isso o motor do deck exportado, o mesmo do modelo de projeto, também os trata como texto: a parte acima do título e o título na vista do apresentador nunca viram HTML. Os testes abrem o deck exportado de um arquivo hostil e de um pedido do Claude e conferem que nada roda.
+Os atributos `data-*` (a parte do slide, as opções de um gráfico) passam como vieram, como texto de atributo. Por isso o motor do deck exportado, o mesmo do modelo de projeto, também os trata como texto: a parte acima do título e o título na vista do apresentador nunca viram HTML, e a cor de um componente só vale se for `c1` a `c3`, um `#hex` ou o nome de uma cor (outra coisa, como um `url(...)`, vira a cor padrão). Um atributo de SVG com barra invertida sai inteiro, porque o CSS lê `u\72 l(` como `url(`. Os testes abrem o deck exportado de um arquivo hostil e de um pedido do Claude e conferem que nada roda.
 
 ## Publicar
 
