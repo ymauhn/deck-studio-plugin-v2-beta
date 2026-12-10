@@ -26,9 +26,9 @@ The flow:
 **Anti-goals.** These would make the work a failure even if the import works:
 - Anything that changes how the NEXUS-GO studio behaves this week: its config, its data dir, its chats or its UI flow.
 - Any test going red.
-- The kit (`C:\Users\Yeonatan\OneDrive\Desktop\nexusgo_deck_kit`) being written. It stays read-only here. Tests use kit copies.
+- The kit (the author's NEXUS-GO kit, outside this repository) being written. It stays read-only here. Tests use kit copies.
 
-**Where the work happens:** in `C:\Users\Yeonatan\deck-studio-next`, the development copy. Never in `C:\Users\Yeonatan\deck-studio`, which the author is using. The lead swaps the copy in at the end.
+**Where the work happens:** in a development copy of the repository (`deck-studio-next`). Never in the copy the author is using. The lead swaps the copy in at the end.
 
 ## User flow
 

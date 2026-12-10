@@ -18,7 +18,7 @@ SKILLS = SRC / "templates" / "project" / ".claude" / "skills"
 AGENT = SRC / "templates" / "project" / ".claude" / "agents" / "juiz-de-slides.md"
 TOOL = "mcp__plugin_deck-studio_deck__"  # what Claude Code names a plugin MCP server's tools
 # the modules the plugin's server imports (deck_tools), and what they import in turn; never the Agent SDK, the chat,
-# the app's entry point (__main__: it names the author's kit) nor its project panel
+# the app's entry point (__main__) nor its project panel
 MODULES = ["__init__.py", "config.py", "deck_build.py", "pdf_import.py", "projects.py", "render.py",
            "beamer", "core", "templates", "server/__init__.py", "server/api.py", "server/events.py",
            "server/state.py", "features/__init__.py", "features/beamer.py"]

@@ -2,8 +2,7 @@
 
 Local AI editor for HTML and Beamer slide decks.
 - **Specs:** the spec of record is `docs/SPEC.md`, and `docs/PYTHON.md` holds the Python decisions and contracts. Where they differ, PYTHON.md wins. Read both before changing anything.
-- **Visual reference:** the UI follows the architecture page (wireframe "A tela"), saved at
-  `C:\Users\Yeonatan\AppData\Local\Temp\claude\C--Users-Yeonatan-OneDrive-Desktop-nexusgo-deck-kit\66bde532-395a-4c6a-9bb7-c233daf130f2\scratchpad\deck-studio\deck-studio.html`.
+- **Visual reference:** the UI follows the wireframe "A tela" of the architecture page, which is not in the repository. The screen as built is described in `README.md` ("A tela") and in `docs/SPEC.md`.
 
 ## Stack
 
@@ -17,7 +16,7 @@ Local AI editor for HTML and Beamer slide decks.
 
 ## Target deck
 
-- **Deck kit:** `C:\Users\Yeonatan\OneDrive\Desktop\nexusgo_deck_kit` (on OneDrive; paths may contain spaces; quote them).
+- **Deck kit:** the NEXUS-GO defense kit, a folder outside this repository that the `STUDIO_KIT` environment variable names (it may be on OneDrive; paths may contain spaces; quote them). With `STUDIO_KIT` set, it is the studio's default kit and the source of the tests' kit copies. A computer without it opens a project instead (the newest of the Projetos list, or a first one made from `deck_studio/templates/project`), and the tests that need the kit skip.
 - **Read-only:** the kit's own rules (its CLAUDE.md) apply. The dissertation sources (`source/`) and `data/` are read-only. Generated files (`deck/dist`, `deck/build`, `beamer/slides.tex`) are never edited by hand.
 - **Kit changes:** the only kit files this project may change are `deck/build.mjs` (studio mode, part builds) and `deck/package.json`. No git commits anywhere.
 

@@ -13,7 +13,7 @@ from deck_studio.config import generic_config
 from deck_studio.core.write_guard import create_guard
 
 # a project folder with a space and an accent
-KIT = "C:\\Users\\Yeonatan\\Deck Studio\\Relatório anual"
+KIT = "C:\\Users\\voce\\Deck Studio\\Relatório anual"
 guard = create_guard(generic_config(KIT))
 
 

@@ -44,7 +44,7 @@ The SPEC's user stories, HTTP contract, Selection shape and safety rules still a
   - Browser-side libraries may be vendored as single files under `deck_studio/ui/vendor/`, with their license header kept. Allowed: Moveable and Selecto (MIT).
 - **CLI:** `python -m deck_studio [--kit PATH] [--port 0] [--data DIR] [--config JSON_FILE] [--fake-agent SCENARIOS_DIR] [--no-open]`.
   - When ready, it prints `DECK_STUDIO_URL=http://127.0.0.1:<port>/?t=<token>` on stdout and flushes.
-  - **Default kit:** `C:\Users\Yeonatan\OneDrive\Desktop\nexusgo_deck_kit`.
+  - **Default kit:** the folder that the `STUDIO_KIT` environment variable names (the author's NEXUS-GO kit). Without it, the newest project of the Projetos list, or a first one made from the template (decision of 2026-12-10: no path of the author's computer in the code).
   - **Default data:** `%LOCALAPPDATA%\deck-studio`.
   - **Default port:** 0, a random free port.
   - **Browser:** opens unless `--no-open`.

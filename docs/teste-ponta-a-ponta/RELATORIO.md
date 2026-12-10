@@ -27,12 +27,12 @@ O fluxo inteiro funcionou, e a publicação real está no ar: https://deck-studi
 
 ## Material
 
-- **Bruto para a sessão de vídeos:** os vídeos em 1920×1080, sem cortes, mais o shot-list com os tempos, as esperas a cortar e uma legenda por momento. O shot-list está em [bruto/SHOT-LIST.md](bruto/SHOT-LIST.md); os vídeos ficam fora do git, em `C:\Users\Yeonatan\deck-gerador-testes\teste-ponta-a-ponta\bruto\`.
-- **Pasta mock e licenças:** `C:\Users\Yeonatan\deck-gerador-testes\mock-e2e\LICENCAS.md`. Os artigos são arXiv:2609.29378 (Luque e Standing) e arXiv:2503.20086 (MacQueen, Hardy, Braun e Tyson), ambos CC BY 4.0. As notas e as imagens foram feitas para o teste (CC0).
-- **O projeto gerado:** `C:\Users\Yeonatan\deck-gerador-testes\teste-ponta-a-ponta\Seminario de metodos`.
+- **Bruto para a sessão de vídeos:** os vídeos em 1920×1080, sem cortes, mais o shot-list com os tempos, as esperas a cortar e uma legenda por momento. O shot-list está em [bruto/SHOT-LIST.md](bruto/SHOT-LIST.md); os vídeos ficam fora do git, em `<pasta de testes>\teste-ponta-a-ponta\bruto\`.
+- **Pasta mock e licenças:** `<pasta de testes>\mock-e2e\LICENCAS.md`. Os artigos são arXiv:2609.29378 (Luque e Standing) e arXiv:2503.20086 (MacQueen, Hardy, Braun e Tyson), ambos CC BY 4.0. As notas e as imagens foram feitas para o teste (CC0).
+- **O projeto gerado:** `<pasta de testes>\teste-ponta-a-ponta\Seminario de metodos`.
 - **Scripts:** a gravação (`gravar_e2e2.py`), o Netlify falso (`fake_netlify.py`) e a conferência no ar (`gravar_no_ar.py`) ficaram no scratchpad da sessão r5-deck.
 
 ## O que espera o dono
 
 - **Ver o resultado** e, se quiser, apagar o site de teste no Netlify (só ele ou o orquestrador, com o login).
-- **O que dá para apagar depois da edição do vídeo:** `C:\Users\Yeonatan\deck-gerador-testes\e2e` (a primeira gravação, de 1600×900).
+- **O que dá para apagar depois da edição do vídeo:** `<pasta de testes>\e2e` (a primeira gravação, de 1600×900).

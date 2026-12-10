@@ -6,8 +6,8 @@ from deck_studio.core.source_edit import replace_text
 from deck_studio.core.write_guard import create_guard
 from deck_studio.templates import PROJECT
 
-KIT = "C:\\Users\\Yeonatan\\deck-gerador-testes\\teste-ponta-a-ponta\\Seminario de metodos"
-BASH_KIT = "/c/Users/Yeonatan/deck-gerador-testes/teste-ponta-a-ponta/Seminario de metodos"
+KIT = "C:\\Users\\voce\\deck-gerador-testes\\teste-ponta-a-ponta\\Seminario de metodos"
+BASH_KIT = "/c/Users/voce/deck-gerador-testes/teste-ponta-a-ponta/Seminario de metodos"
 guard = create_guard({**nexus_go_config(KIT), "kitRoot": KIT})
 
 
@@ -23,8 +23,8 @@ def test_reading_the_deck_from_the_terminal_passes_at_the_default_level():
 
 
 def test_at_the_default_level_reads_outside_the_deck_writes_and_code_still_ask():
-    assert shell("cat C:/Users/Yeonatan/Documents/notas.md") == "ask"
-    assert shell("cd /c/Users/Yeonatan && ls") == "ask"
+    assert shell("cat C:/Users/voce/Documents/notas.md") == "ask"
+    assert shell("cd /c/Users/voce && ls") == "ask"
     assert shell("cat ../segredo.txt") == "ask"
     assert shell("node deck/build.mjs") == "ask"  # runs code: only at Autônomo
     assert shell("node deck/build.mjs", "auto") == "allow"
