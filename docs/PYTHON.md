@@ -42,13 +42,13 @@ The SPEC's user stories, HTTP contract, Selection shape and safety rules still a
   - Test: `.venv\Scripts\python.exe -m pytest`.
   - Add a dependency only if this document allows it.
   - Browser-side libraries may be vendored as single files under `deck_studio/ui/vendor/`, with their license header kept. Allowed: Moveable and Selecto (MIT).
-- **CLI:** `python -m deck_studio [--kit PATH] [--port 0] [--data DIR] [--config JSON_FILE] [--fake-agent SCENARIOS_DIR] [--no-open]`.
+- **CLI:** `python -m deck_studio [--kit PATH] [--port 0] [--data DIR] [--config JSON_FILE] [--fake-agent SCENARIOS_DIR] [--no-open] [--claude PATH]`.
   - When ready, it prints `DECK_STUDIO_URL=http://127.0.0.1:<port>/?t=<token>` on stdout and flushes.
   - **Default kit:** `C:\Users\Yeonatan\OneDrive\Desktop\nexusgo_deck_kit`.
   - **Default data:** `%LOCALAPPDATA%\deck-studio`.
   - **Default port:** 0, a random free port.
   - **Browser:** opens unless `--no-open`.
-- **First statement of `__main__`:** delete every `ANTHROPIC_*` and `CLAUDE*` variable from `os.environ`. The Python SDK starts its CLI with `{**os.environ, **options.env}`; this was verified in the SDK source on 2026-10-27.
+- **First statement of `__main__`:** delete every `ANTHROPIC_*` and `CLAUDE*` variable from `os.environ`. The Python SDK starts its CLI with `{**os.environ, **options.env}`; this was verified in the SDK source on 2026-10-27. Just before, `ANTHROPIC_API_KEY` is read into memory (`state.api_key`): `features/connection.py` puts it in `options.env` only after the author chose it on the Conexão screen, and it is never written, logged or sent to the page.
 - **Event loop:** a single asyncio loop.
   - Start it with `asyncio.run(main())`, which runs `uvicorn.Server(Config(app, host="127.0.0.1", port=...)).serve()`.
   - Never use uvicorn's reload or workers.
@@ -179,7 +179,8 @@ tests/
     - Verify live that exactly the selected skills appear in the init message.
   - **System prompt:** the Claude Code preset plus a studio appendix: selection scope, deck rules, answers in Brazilian Portuguese, and a screenshot check after edits.
 - **Auth gate:**
-  - **Init check:** on every init, `apiKeySource` must be `none` and the account must be on a subscription. Otherwise the chat is closed with a Portuguese error.
+  - **Init check:** on every init, `apiKeySource` must be `none` and the account must be on a subscription. Otherwise the chat is closed with a Portuguese error. The check is skipped when the author chose the API key on the Conexão screen, or when `claude auth status` says their Claude Code is signed in with a key or a cloud provider (`api_key`, `api_key_helper`, `third_party`).
+  - **Executable (2026-12-10):** `cli_path=state.claude`, the Claude Code the author installed, found by `features/connection.py` (`shutil.which`, then the installers' places) or given with `--claude`. The SDK looks for its bundled CLI first when `cli_path` is None, so a session is never made without it. `claude --version` and `claude auth status` (JSON; exit code 1 without a sign-in) feed the Conexão screen. Rules in `docs/DISTRIBUICAO.md`.
   - **Spike result:** the Python spike of 2026-10-27 got `apiKeySource: none` and model `claude-sonnet-5-5` on the Max plan.
 - **Deck tools:** `get_selection`, `screenshot_slide`, `check_slide`, `rebuild_deck` and `add_image`, as in the SPEC. Image results are MCP image content.
 

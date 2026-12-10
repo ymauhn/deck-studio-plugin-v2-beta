@@ -40,9 +40,12 @@ How to write them:
 
 - **Never use the real kit in tests.** Tests use `tests/helpers/kit_copy.py` (`make_kit_copy`, `remove_kit_copy`), never junctions or symlinks.
 - **No real publishing or generated-Beamer runs in tests.** Tests never publish to Netlify and never run `beamer/tools/build.py`. Job commands come from config, and tests replace them with harmless commands.
-- **API key:** the API key must never be used.
-  - The server deletes every `ANTHROPIC_*` and `CLAUDE*` variable from its own environment at startup. Every SDK or `claude` child runs without them.
-  - Never read `~/.claude/.credentials.json`. Never print secrets.
+- **Credentials** (`docs/DISTRIBUICAO.md`, `deck_studio/features/connection.py`):
+  - The chats run the Claude Code the person installed and signed in to, unmodified (`cli_path`), never the copy bundled with the SDK.
+  - No login screen in the app, ever. Never ask for, read, store or forward a password or a token. Never read `~/.claude/.credentials.json`.
+  - An API key is used only when the person chose it on the Conexão screen. The server deletes every `ANTHROPIC_*` and `CLAUDE*` variable from its own environment at startup; its `ANTHROPIC_API_KEY` stays in memory and goes to a chat's SDK child (and to a project's studio) only under that choice. Every other child runs without it.
+  - Never print, log, write to a file or send to the page a secret. `tests/e2e/test_connection.py` fails when the key shows up in any of them.
+  - Brand: say "roda com o Claude Code" in plain text; never put "Claude Code" or "Anthropic" in the name of the product or of a feature.
 - **Server scope:** the server binds to 127.0.0.1 only and requires the per-launch token.
 - **Windows:**
   - quote paths;
