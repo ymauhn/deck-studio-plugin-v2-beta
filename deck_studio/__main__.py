@@ -1,10 +1,12 @@
 """Deck Studio CLI:
 python -m deck_studio [--kit PATH] [--port 0] [--data DIR] [--config JSON_FILE] [--fake-agent SCENARIOS_DIR] [--no-open]
-                      [--home DIR] [--parent-pid PID]
+                      [--home DIR] [--parent-pid PID] [--claude PATH]
 """
 import os
 
-# first: no API key or Claude Code variable reaches this process or any child (SDK, claude CLI, builds)
+# first: no API key or Claude Code variable reaches this process or any child (SDK, claude CLI, builds). The person's
+# own ANTHROPIC_API_KEY stays in memory only, for the chats, once they choose it in Conexão (features/connection.py)
+_API_KEY = os.environ.get("ANTHROPIC_API_KEY") or None
 for _name in [n for n in os.environ if n.upper().startswith(("ANTHROPIC_", "CLAUDE"))]:
     del os.environ[_name]
 
@@ -40,6 +42,8 @@ def parse_args(argv=None):
     p.add_argument("--home", help="Deck Studio's home: projects.json and the projects' data dirs (default: --data, "
                                   "else %%LOCALAPPDATA%%\\deck-studio)")
     p.add_argument("--parent-pid", type=int, help="exit when this process ends (a project's studio and its parent)")
+    p.add_argument("--claude", help="your own Claude Code executable, when it is not on PATH nor in its usual place "
+                                    "(on Windows, claude.exe: the Agent SDK does not run npm's claude.cmd)")
     return p.parse_args(argv)
 
 
@@ -127,7 +131,7 @@ async def main(args):
     sock.bind(("127.0.0.1", args.port))  # never another interface
     port = sock.getsockname()[1]
     state = StudioState(load_config(args.kit, args.config), data, port, fake_agent=args.fake_agent, home=home,
-                        config_path=args.config)
+                        config_path=args.config, claude=args.claude, api_key=_API_KEY)
     config = uvicorn.Config(create_app(state), log_level="warning", access_log=False, timeout_graceful_shutdown=1)
     server = uvicorn.Server(config)
     serving = asyncio.create_task(server.serve(sockets=[sock]))

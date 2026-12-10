@@ -504,6 +504,7 @@ async function send() {
     if (!studioBusy) setTimeout(send, 500); // the running turn ended while we were asking
   } else {
     onChat.error({ message: data?.message ?? `O studio não aceitou a mensagem (erro ${status}).` });
+    if (data?.error === 'no-claude') notify(handlers.get('no-claude')?.fns ?? [], data); // Conexão opens
   }
 }
 

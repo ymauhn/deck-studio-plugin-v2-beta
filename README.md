@@ -1,6 +1,6 @@
 # Deck Studio
 
-Editor local do deck da defesa NEXUS-GO, com o Claude num chat ao lado. Você clica numa caixa do slide, pede a mudança no chat e vê o slide mudar na hora. O agente roda na sua assinatura do Claude (Max), pelo Claude Agent SDK, e nunca usa chave de API.
+Editor local do deck da defesa NEXUS-GO, com o Claude num chat ao lado. Você clica numa caixa do slide, pede a mudança no chat e vê o slide mudar na hora. O agente roda com o Claude Code que você instalou e no qual você entrou, pelo Claude Agent SDK. Uma chave de API só é usada se você a escolher (veja **Conexão**).
 
 ## Abrir
 
@@ -55,6 +55,18 @@ São três painéis: **Arquivos**, **Deck** e **Chat**.
 - **Aprovações:** o que o nível de autonomia não libera espera o seu **Permitir** ou **Negar**. O cartão mostra o pedido inteiro, com todas as linhas.
 - **Erros:** se o agente parar no meio de um pedido, o chat diz o que houve e o que fazer, em geral mandar a mensagem de novo. O texto técnico fica dobrado em **Detalhe técnico**, e uma ferramenta que ficou sem resposta aparece em cinza, com "sem resultado".
 
+### Conexão
+
+O Deck Studio roda com o Claude Code que você mesmo instalou, sem modificá-lo. Ele não tem tela de login e não pede, lê nem guarda senha ou token.
+
+- **Conexão,** na barra de cima, mostra onde o Claude Code foi encontrado, a versão, se ele responde e se há login. A tela abre sozinha na primeira vez, quando a página abre e falta alguma coisa, e quando uma mensagem não sai porque não há um Claude Code para rodar.
+- **Sem o Claude Code:** a tela traz o link da página oficial de instalação, [code.claude.com/docs/en/setup](https://code.claude.com/docs/en/setup). Se ele estiver fora do PATH e dos lugares usuais, abra o app com `--claude "<caminho>"`. No Windows, aponte para o `claude.exe`: o atalho `claude.cmd` do npm não roda.
+- **Sem login:** num terminal, rode `claude auth login` e entre com a sua conta. Depois, clique em **Conferir de novo**.
+- **Chave de API:** defina `ANTHROPIC_API_KEY` no terminal antes de abrir o Deck Studio e escolha a chave na tela Conexão. Ela fica só na memória do app: não vai para arquivo, tela nem registro, e os comandos de terminal que o agente roda não a enxergam. Trocar a escolha vale para todas as janelas a partir da próxima mensagem de cada chat. Sem essa escolha, o app nunca usa a chave, e recusa um chat que a usaria.
+- As regras que esta tela segue, e o que falta antes de distribuir o app, estão em `docs/DISTRIBUICAO.md`.
+
+Deck Studio é um projeto independente, sem vínculo com a Anthropic.
+
 ### Arquivos
 
 - Mostra as pastas que o agente usa: os slides, as imagens, `context/` e as skills.
@@ -103,6 +115,7 @@ Depois:
 ## Para quem mexe no código
 
 - **Pilha:** Python 3.12 (FastAPI, uvicorn e o Claude Agent SDK) e uma tela em HTML, CSS e JS puros.
+- **Distribuição:** `docs/DISTRIBUICAO.md` descreve como a autenticação funciona e a pergunta à Anthropic que vem antes de distribuir.
 - **Regras e especificações:** as regras estão no `CLAUDE.md`. A especificação está em `docs/SPEC.md`, com as decisões e contratos de Python em `docs/PYTHON.md`.
 - **Testes:** `.venv\Scripts\python.exe -m pytest`, cerca de 390 testes em uns 18 minutos. Eles sempre rodam em cópias do kit.
 - **Teste com o SDK real:** consome um pouco da assinatura. Rode `$env:STUDIO_LIVE=1; .venv\Scripts\python.exe -m pytest tests/live -s`.

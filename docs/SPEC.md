@@ -44,7 +44,7 @@ After any change the deck rebuilds (about 0.4 s) and reloads at the same slide a
 
 Top-bar buttons export the PDF, publish the deck to its Netlify link (after an in-page confirmation) and
 regenerate the Beamer version, each as a background job with a visible log. A usage meter shows the
-subscription's 5-hour and weekly limits. A guard refuses to open a chat that would bill the API key.
+subscription's 5-hour and weekly limits. A guard refuses to open a chat that would bill an API key the author did not choose.
 
 ## User Stories
 
@@ -83,7 +83,7 @@ subscription's 5-hour and weekly limits. A guard refuses to open a chat that wou
 25. As the author, I want a Stop button for a running request, so that I can cut off a wrong direction.
 26. As the author, I want my chats to survive a studio restart, so that I can continue a thread tomorrow.
 27. As the author, I want a usage meter for the subscription's 5-hour and weekly limits, so that I do not run out before the defense.
-28. As the author, I want the studio to refuse to open a chat that would use the API key instead of my subscription, and to say why, so that I am never billed by surprise.
+28. As the author, I want the studio to refuse to open a chat that would use the API key instead of my subscription, and to say why, so that I am never billed by surprise. The exception is a credential I chose myself on the Conexão screen (docs/DISTRIBUICAO.md).
 29. As the author, I want the agent to follow the deck's rules on its own (numbers only from the dissertation or FACTS.md, English slide text, no em dashes, short bullets), so that I do not repeat them in every request.
 30. As the author, I want the agent to look at a screenshot of the slide after it edits and fix overflow or overlap before it answers, so that I get a slide that already fits.
 31. As the author, I want the agent to answer me in Brazilian Portuguese, so that the conversation is in my language.
@@ -175,10 +175,11 @@ subscription's 5-hour and weekly limits. A guard refuses to open a chat that wou
    - **Coverage:** in-place edits are turns of their own. Shell commands are not covered, and the approval card says so.
 5. **Agent session.** A wrapper over the SDK's `query` with an injectable implementation, so tests run a scripted fake with the same contract. Each chat is one long-lived query fed by an async message queue (streaming input), which allows image blocks, interrupt and model changes. Fixed options:
    - **Environment:**
-     - a copy of the process environment with every `ANTHROPIC_*` and `CLAUDE*` variable removed;
+     - a copy of the process environment with every `ANTHROPIC_*` and `CLAUDE*` variable removed; the author's own `ANTHROPIC_API_KEY` is kept in memory and given back to this child only when the author chose it on the Conexão screen;
      - auto memory and claude.ai connectors switched off;
      - user hooks disabled for these sessions (SDK hook callbacks still fire).
-   - **Auth gate:** on the init message the source of the API key must be `none` and the account must be on a subscription, otherwise the chat is closed with an explanatory error.
+   - **Executable:** `cli_path` is the Claude Code the author installed (PATH, then its installers' usual places, or `--claude`), never the copy bundled with the SDK. Without one, no chat opens.
+   - **Auth gate:** on the init message the source of the API key must be `none` and the account must be on a subscription, otherwise the chat is closed with an explanatory error. The exceptions are the author's own choices, as the Conexão screen shows them: the API key from the environment, or a Claude Code signed in with a key or a cloud provider.
    - **Context and tools:**
      - setting sources: user and project, which load CLAUDE.md files and the skills;
      - a strict MCP configuration with only the in-process deck tools.
@@ -265,12 +266,12 @@ subscription's 5-hour and weekly limits. A guard refuses to open a chat that wou
 - Swapping a single slide in place without reloading the page.
 - Drag and resize of boxes on the 12-column grid, comment batches across slides, and provenance chips for numbers.
 - Editing generated tables in place; their source is the dissertation, which is read-only.
-- Access from other machines, sharing the studio with other people, and any distribution. Distributing the app would require API-key auth by Anthropic policy.
+- Access from other machines, sharing the studio with other people, and any distribution. `docs/DISTRIBUICAO.md` has what Anthropic's policy asks of a distributed app and the design prepared for it (the person's own Claude Code, or their own API key); nothing is distributed before Anthropic answers the question there.
 - PPTX export, Typst, a mobile layout, and git integration.
 
 ## Further Notes
 
-- **Policy.** Running this personal tool on the author's own machine with the author's own Claude Code login is the use Anthropic describes for the Agent SDK on a plan. Its support article updated on 2026-10-07 says SDK and `claude -p` usage draw from the subscription limits. Offering that login to other people is not allowed. The policy changed four times in 2026, so the auth gate runs on every chat.
+- **Policy.** Running this personal tool on the author's own machine with the author's own Claude Code login is the use Anthropic describes for the Agent SDK on a plan. Its support article updated on 2026-10-07 says SDK and `claude -p` usage draw from the subscription limits. Offering that login to other people is not allowed. The policy changed four times in 2026, so the auth gate runs on every chat. Since 2026-12-10 the chats run the Claude Code the author installed, not the copy bundled with the SDK (`docs/DISTRIBUICAO.md`).
 - **Measurements on this PC (spikes of 2026-10-27):**
   - the SDK on the Max plan: `apiKeySource: none`;
   - opening a chat takes 1.1 s with the lean configuration, against 8.2 s with every MCP server (about 325k tokens of context);

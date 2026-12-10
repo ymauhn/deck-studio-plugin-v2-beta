@@ -1,0 +1,25 @@
+/* Conexão: the top-bar button and its dialog, which says what the chats run on. */
+.top .conn-button { display: inline-flex; align-items: center; gap: 7px; padding: 7px 11px; }
+.conn-button::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+.conn-button[data-state="ok"]::before { background: var(--fuse); }
+.conn-button[data-state="attention"]::before { background: var(--warn); }
+
+dialog.connection {
+  width: min(600px, 92vw); max-height: 88vh; overflow-y: auto; padding: 20px;
+  border: 1px solid var(--hair); border-radius: 10px; background: var(--panel); color: var(--ink); font: inherit;
+}
+dialog.connection::backdrop { background: rgb(7 12 17 / 40%); }
+dialog.connection h2 { font: 650 17px/1.2 var(--font-display); margin-bottom: 8px; }
+dialog.connection p { margin: 0 0 12px; font-size: 14px; line-height: 1.5; }
+dialog.connection code { font: 13px/1.4 var(--font-data); background: var(--sunk); border-radius: 4px; padding: 1px 5px; }
+.conn-facts { margin: 0 0 14px; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 16px; font-size: 14px; }
+.conn-facts dt { color: var(--ink2); }
+.conn-facts dd { margin: 0; overflow-wrap: anywhere; }
+.conn-facts dd[data-state="attention"] { color: var(--warn); font-weight: 600; }
+.conn-next { padding: 10px 12px; border-radius: 8px; background: var(--warn-t); }
+.conn-next:empty { display: none; }
+.conn-auth { margin: 0 0 14px; padding: 0; border: 0; min-width: 0; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+.conn-auth legend { padding: 0; margin-bottom: 6px; font-weight: 600; }
+.conn-auth label { display: flex; align-items: baseline; gap: 8px; cursor: pointer; }
+.conn-auth small, .conn-note { color: var(--ink2); font-size: 12.5px; }
+.conn-actions { display: flex; justify-content: flex-end; gap: 8px; }

@@ -1,4 +1,4 @@
-"""Agent clients: the real ClaudeSDKClient on the author's subscription, or the scripted fake (--fake-agent).
+"""Agent clients: the real ClaudeSDKClient on the person's own Claude Code, or the scripted fake (--fake-agent).
 
 Both get the same ClaudeAgentOptions, so the fake drives the session's real hooks."""
 import json
@@ -12,7 +12,7 @@ from deck_studio.agent.fake import FakeClient
 from deck_studio.agent.prompt import appendix
 from deck_studio.agent.tools import deck_server
 from deck_studio.core.write_guard import WRITE_TOOLS
-from deck_studio.features import approvals
+from deck_studio.features import approvals, connection
 
 SKILLS_PLUGIN = "deck-studio-skills"  # the app's own plugin, holding copies of the selected user skills
 # the default set besides the project skills (docs/PYTHON.md "Skills"): plugin, bundled and user skills
@@ -35,6 +35,7 @@ def make_options(state, model, session):
     These sessions stay out of the author's own /resume list: the SDK sets CLAUDE_CODE_ENTRYPOINT=sdk-py, and the
     CLI's list leaves out sdk-py sessions (read in the bundled CLI 2.1.310), so `env` must not set that variable."""
     return ClaudeAgentOptions(
+        cli_path=state.claude,  # the Claude Code the person installed, never the copy bundled with the SDK
         cwd=state.kit_root,
         model=model or state.settings.get("model") or "opus",
         effort=session.effort or None,  # None: the model's own default
@@ -55,12 +56,15 @@ def make_options(state, model, session):
         settings=json.dumps(SETTINGS),
         system_prompt={"type": "preset", "preset": "claude_code", "append": appendix(state.config)},
         env={"CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1", "ENABLE_CLAUDEAI_MCP_SERVERS": "false",
-             "ENABLE_TOOL_SEARCH": "false"},  # the deck tools load directly, without a tool search round trip
+             "ENABLE_TOOL_SEARCH": "false",  # the deck tools load directly, without a tool search round trip
+             **connection.child_env(state)},  # the person's own API key, only when they chose it in Conexão
     )
 
 
 def make_client(state, model, session):
     """A fresh, unconnected client for one chat session."""
+    if not state.fake_agent and connection.missing(state):  # without cli_path the SDK would run its bundled copy
+        raise FileNotFoundError("Claude Code not found: see Conexão")
     options = make_options(state, model, session)
     if state.fake_agent:
         return FakeClient(state.fake_agent, options)

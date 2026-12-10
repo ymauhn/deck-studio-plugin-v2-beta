@@ -20,7 +20,7 @@ from deck_studio.agent import judge
 from deck_studio.agent.prompt import user_content
 from deck_studio.agent.sdk import SHELL_TOOLS, make_client
 from deck_studio.core.write_guard import DEFAULT_LEVEL, WRITE_TOOLS
-from deck_studio.features import approvals, language
+from deck_studio.features import approvals, connection, language
 from deck_studio.render import Renderer
 
 IMAGES = 4  # ponytail: images of a selection's first 4 slides; the agent takes screenshots of the others itself
@@ -67,6 +67,7 @@ class ChatSession:
         self.model = model  # changes apply from the next turn on
         self.effort = effort  # "" is the model's default; a change reconnects on the next turn, resuming
         self._client_effort = effort
+        self._client_auth = None  # the credential the client connected with (features/connection.py)
         self.resume = resume  # the SDK session id this chat continues, if any
         self.on_event = on_event
         self.closed = False
@@ -111,7 +112,10 @@ class ChatSession:
         self.turn_id = turn_id
         try:
             self.state.history.begin(turn_id, {"chatId": self.chat_id, "text": text})
-            if self.client is not None and self._client_effort != self.effort:  # effort is fixed at connect
+            # effort and the credential are fixed at connect. The credential is the Conexão choice in
+            # <home>/connection.json, which any window (this app or a project's studio) may have changed since
+            if self.client is not None and (self._client_effort != self.effort
+                                            or self._client_auth != connection.auth(self.state)):
                 await self._disconnect()
             if self.client is None:
                 await self._connect(turn_id)
@@ -143,6 +147,7 @@ class ChatSession:
         """Connect a new client. When the chat's SDK session cannot be resumed (the CLI sweeps old transcripts), a
         new session takes over, and the chat says that the old context is gone."""
         self._client_effort = self.effort
+        self._client_auth = connection.auth(self.state)
         self.client = make_client(self.state, self.model, self)
         try:
             await self.client.connect()
@@ -241,15 +246,20 @@ class ChatSession:
         return None
 
     async def _refusal(self, init):
-        """Auth gate, checked on every init message: only the subscription login may answer."""
+        """Auth gate, checked on every init message: a chat runs on the credential the Conexão screen shows, never
+        on another one. With the person's own API key (their choice there), or a Claude Code they signed in to with
+        a key or a cloud provider, the chat is theirs to bill. Otherwise only the subscription login may answer."""
+        conn = await connection.status(self.state)
+        if conn["auth"] == "api-key" or conn["method"] in connection.KEYED:
+            return None
         source = init.get("apiKeySource")
         if source != "none":
-            return (f"Chat recusado: ele usaria a chave de API ({source}) em vez da sua assinatura do Claude, "
-                    "e esse uso é cobrado à parte.")
+            return (f"Chat recusado: ele usaria uma chave de API ({source}) em vez do login do seu Claude Code, "
+                    "e esse uso é cobrado à parte. Para usar a sua chave de API, escolha-a em Conexão.")
         account = (await self.client.get_server_info() or {}).get("account") or {}
         if not account.get("subscriptionType"):
-            return ('Chat recusado: este login do Claude não tem uma assinatura. Entre de novo com '
-                    '"claude auth login" num terminal e tente outra vez.')
+            return ('Chat recusado: o seu Claude Code não está com o login de uma assinatura. Num terminal, rode '
+                    '"claude auth login" e tente outra vez. Conexão, na barra de cima, mostra o que falta.')
         return None
 
     async def _fail(self, turn_id, message, detail=""):

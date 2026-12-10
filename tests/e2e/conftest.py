@@ -17,7 +17,7 @@ import tempfile
 import threading
 import time
 from contextlib import contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
@@ -57,18 +57,20 @@ class Studio:
     kit: Path
     data: Path
     proc: subprocess.Popen
+    output: list = field(default_factory=list)  # every line the server printed so far (with stderr, under `capture`)
 
     @property
     def headers(self):
         return {"x-studio-token": self.token}
 
 
-def _read_url(proc, timeout):
-    """The DECK_STUDIO_URL the server prints when ready; stdout keeps draining afterwards."""
+def _read_url(proc, timeout, output):
+    """The DECK_STUDIO_URL the server prints when ready; stdout keeps draining afterwards, into `output`."""
     found, done = [], threading.Event()
 
     def drain():
         for line in proc.stdout:
+            output.append(line)
             m = re.match(r"^DECK_STUDIO_URL=(\S+)$", line.strip())
             if m and not found:
                 found.append(m[1])
@@ -83,11 +85,12 @@ def _read_url(proc, timeout):
 
 
 @contextmanager
-def run_studio(*args, kit=None, env=None, timeout=60):
+def run_studio(*args, kit=None, env=None, timeout=60, capture=False):
     """Start `python -m deck_studio` on a fresh kit copy (or on `kit`) with a temp data dir and the fake agent.
 
     Extra CLI args go last; a --config among them is merged over safe_jobs(kit). `env` adds variables to the
-    server's environment. The process tree is killed and the copy and data dir are removed at exit."""
+    server's environment. `capture` sends its stderr to Studio.output too, for a test that reads all it logged.
+    The process tree is killed and the copy and data dir are removed at exit."""
     own_kit = kit is None
     kit = Path(kit) if kit else make_kit_copy()
     data = Path(tempfile.mkdtemp(prefix="deck-studio-data-"))
@@ -100,12 +103,13 @@ def run_studio(*args, kit=None, env=None, timeout=60):
     proc = subprocess.Popen(
         [sys.executable, "-m", "deck_studio", "--kit", str(kit), "--port", "0", "--data", str(data),
          "--fake-agent", str(SCENARIOS), "--no-open", "--config", str(data / "e2e-config.json"), *args],
-        cwd=ROOT, stdout=subprocess.PIPE, text=True, encoding="utf-8", env={**os.environ, **(env or {})},
-        **plataforma.NEW_GROUP)
+        cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT if capture else None, text=True, encoding="utf-8",
+        env={**os.environ, **(env or {})}, **plataforma.NEW_GROUP)
+    output = []
     try:
-        url = _read_url(proc, timeout)
+        url = _read_url(proc, timeout, output)
         u = urlsplit(url)
-        yield Studio(url, f"{u.scheme}://{u.netloc}", parse_qs(u.query)["t"][0], kit, data, proc)
+        yield Studio(url, f"{u.scheme}://{u.netloc}", parse_qs(u.query)["t"][0], kit, data, proc, output)
     finally:
         plataforma.kill_tree(proc.pid)
         proc.wait()

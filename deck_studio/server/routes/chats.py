@@ -15,6 +15,7 @@ from dataclasses import dataclass, field
 from fastapi import APIRouter, Request
 
 from deck_studio.agent.session import ChatSession
+from deck_studio.features import connection
 from deck_studio.server.api import ApiError, json_body
 
 MODELS = ["opus", "sonnet", "haiku"]  # Claude Code model aliases; Opus for new chats
@@ -159,6 +160,9 @@ async def send_message(chat_id: str, request: Request):
         raise ApiError(400, "empty", "Escreva uma mensagem.")
     selection = body.get("selection") if isinstance(body.get("selection"), list) else []
     selection = [s for s in selection if isinstance(s, dict)][:50]
+    if connection.missing(state):
+        raise ApiError(503, "no-claude", "O Deck Studio não achou um Claude Code que ele possa rodar. Veja em "
+                                         "Conexão o que falta.")
     if state.turn_lock.locked():
         raise ApiError(409, "busy", "Outro pedido está em andamento.")
     await state.turn_lock.acquire()  # released by this turn's turn-end, which every session path emits
