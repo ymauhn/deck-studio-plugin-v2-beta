@@ -144,7 +144,7 @@ async def studio_url(state, kit, data_dir):
     child = children(state).get(key(kit))
     if child and child[0].poll() is None:
         return child[1]
-    url = await asyncio.to_thread(projects.running_url, data_dir, START)  # one that starts gives its URL in moments
+    url = await asyncio.to_thread(running_url, state, data_dir, START)  # one that starts gives its URL in moments
     if url:
         return url
     proc, url, _ = await asyncio.to_thread(projects.start, kit, data_dir, state.home.resolve(), passthrough(state),
@@ -156,9 +156,19 @@ async def studio_url(state, kit, data_dir):
     return url
 
 
+def running_url(state, data_dir, wait=0):
+    """The URL of the studio that runs on `data_dir`, else None (projects.running_url). This studio's own is answered
+    here, and its studio.lock is never opened a second time in this process: on POSIX, closing any descriptor of a
+    file drops every lock the process holds on it, so reading its own lock would let another studio start on its
+    data dir."""
+    if key(data_dir) == key(state.data_dir):
+        return f"http://127.0.0.1:{state.port}/?t={state.token}"
+    return projects.running_url(data_dir, wait)
+
+
 def running(state, kit, data_dir):
     child = children(state).get(key(kit))
-    url = child[1] if child and child[0].poll() is None else projects.running_url(data_dir)
+    url = child[1] if child and child[0].poll() is None else running_url(state, data_dir)
     return {"running": bool(url), "url": url}
 
 
