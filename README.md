@@ -2,7 +2,7 @@
 
 Editor local de apresentações em HTML e em Beamer, com o Claude num chat ao lado. Você clica numa caixa do slide, pede a mudança no chat e vê o slide mudar na hora. Ele também monta uma apresentação inteira a partir de um PDF ou de uma pasta de materiais.
 
-O app roda só no seu computador, numa página de `127.0.0.1`. Roda com o Claude Code: o chat usa o login que **você** já fez no Claude Code desta máquina. O Deck Studio não tem tela de login e não lê, não guarda e não repassa credenciais ([SECURITY.md](SECURITY.md)).
+O app roda só no seu computador, numa página de `127.0.0.1`. O chat usa o Claude Agent SDK, que roda o Claude Code que vem dentro dele com o login de assinatura que **você** fez nesta máquina. Esse modo de login vai mudar antes de qualquer versão para distribuição ([SECURITY.md](SECURITY.md)). O código do app não tem tela de login e não lê, não guarda nem repassa credenciais.
 
 > **Estado: preparo para código aberto.** O código está público, mas a licença da raiz ainda não foi escolhida ([docs/LICENCA-A-DECIDIR.md](docs/LICENCA-A-DECIDIR.md)); até lá, valem todos os direitos reservados. Só a pasta `plugin/` já tem licença (AGPL-3.0-or-later).
 
@@ -158,7 +158,7 @@ Depois:
 
 ## Segurança
 
-O resumo está em [SECURITY.md](SECURITY.md). Em uma linha: o Deck Studio nunca pede, lê, guarda nem repassa a sua senha, o seu token ou a sua chave do Claude; quem faz o login é o Claude Code, fora do app.
+O resumo está em [SECURITY.md](SECURITY.md). Em uma linha: o código do Deck Studio nunca pede, lê, guarda nem repassa a sua senha, o seu token ou a sua chave do Claude; o login é feito fora do app, e quem o usa é o Claude Code que o Agent SDK roda. Esse modo de login muda antes de qualquer versão para distribuição.
 
 ## Para quem mexe no código
 
@@ -174,4 +174,4 @@ O resumo está em [SECURITY.md](SECURITY.md). Em uma linha: o Deck Studio nunca 
 
 - **Licença:** a da raiz ainda não foi escolhida; as opções estão em [docs/LICENCA-A-DECIDIR.md](docs/LICENCA-A-DECIDIR.md). A pasta `plugin/` é AGPL-3.0-or-later ([plugin/LICENSE](plugin/LICENSE)).
 - **Terceiros:** o app depende do PyMuPDF (AGPL-3.0) para ler PDFs e traz a biblioteca Moveable (MIT) em `deck_studio/ui/vendor/`. A lista do plugin está em [plugin/THIRD_PARTY.md](plugin/THIRD_PARTY.md).
-- **Não afiliado à Anthropic.** "Claude" e "Claude Code" aparecem aqui só para dizer com que ferramenta o Deck Studio funciona. Você usa a sua própria conta, dentro dos limites do seu plano e dos termos da Anthropic; o Deck Studio não fornece, não revende nem intermedeia acesso ao Claude.
+- **Não afiliado à Anthropic.** "Claude" e "Claude Code" aparecem aqui só para dizer com que ferramenta o Deck Studio funciona. Você usa a sua própria conta, dentro dos limites do seu plano e dos termos da Anthropic; o Deck Studio não vende acesso ao Claude e não tem conta nem servidor próprios.
