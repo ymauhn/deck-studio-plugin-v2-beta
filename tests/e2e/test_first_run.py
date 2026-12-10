@@ -19,6 +19,7 @@ from tests.e2e.conftest import ROOT, SCENARIOS, _read_url, wait_until
 @contextmanager
 def no_kit_studio(profile):
     """`python -m deck_studio` with no kit, the user's folder being `profile`; yields its launch URL."""
+    profile = profile.resolve()  # the long form of a Windows short name (the CI's %TEMP%), as the studio names paths
     env = {k: v for k, v in os.environ.items() if k != "STUDIO_KIT"}
     env.update(USERPROFILE=str(profile), HOME=str(profile))
     proc = subprocess.Popen(
@@ -33,7 +34,7 @@ def no_kit_studio(profile):
 
 
 def test_with_no_kit_the_studio_makes_a_first_project_and_the_next_start_opens_it_again(tmp_path):
-    folder = tmp_path / "Deck Studio" / "Primeira apresentação"
+    folder = tmp_path.resolve() / "Deck Studio" / "Primeira apresentação"
     for _ in range(2):
         with no_kit_studio(tmp_path) as url:
             listed = projects.call(url, "/api/projects")
@@ -45,7 +46,7 @@ def test_with_no_kit_the_studio_makes_a_first_project_and_the_next_start_opens_i
             build = wait_until(lambda: (b := projects.call(url, "/api/status")["build"])["ok"] is not None and b,
                                timeout=60, message="the first build")
             assert build["ok"], build
-    assert [p.name for p in (tmp_path / "Deck Studio").iterdir()] == ["Primeira apresentação"]
+    assert [p.name for p in folder.parent.iterdir()] == ["Primeira apresentação"]
 
 
 def test_a_link_that_ends_in_projetos_opens_on_the_projetos_panel(tmp_path, page):
