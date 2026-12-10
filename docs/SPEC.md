@@ -1,7 +1,7 @@
 # Deck Studio v0: spec
 
 Status: built (2026-10-28). No issue tracker is configured; this file is the spec of record for the user stories.
-Date: 2026-10-27. Owner: Yeonatan Mauhnoom. Target deck: the NEXUS-GO defense deck kit.
+Date: 2026-10-27. Owner: the author. Target deck: the NEXUS-GO defense deck kit.
 
 > **Implementation note (2026-10-28).** The app was built in Python (FastAPI, uvicorn and the Claude Agent SDK for
 > Python), not in Node, by the author's decision of 2026-10-27. Where this spec names Node pieces (node:http,

@@ -10,10 +10,10 @@ pytestmark = pytest.mark.skipif(sys.platform != "win32", reason="Windows paths")
 from pathlib import Path
 
 from deck_studio.config import generic_config
-from deck_studio.core.write_guard import create_guard
+from deck_studio.core.write_guard import LEVELS, create_guard
 
 # a project folder with a space and an accent
-KIT = "C:\\Users\\Yeonatan\\Deck Studio\\Relatório anual"
+KIT = "C:\\Users\\voce\\Deck Studio\\Relatório anual"
 guard = create_guard(generic_config(KIT))
 
 
@@ -39,6 +39,15 @@ def test_the_decks_code_its_build_the_tools_and_the_project_rules_ask():
     for rel in ["deck/src/engine.js", "deck/src/lib/chart.js", "deck/src/x.mjs", "deck/src/x.cjs", "deck/src/shell.html",
                 "deck/build.py", "deck/tools/export_pdf.py", "tools/overleaf_zip.py", "CLAUDE.md"]:
         assert write(rel) == "ask", rel
+
+
+@pytest.mark.parametrize("level", [None, *LEVELS])
+def test_the_claude_code_settings_of_the_project_are_denied_at_every_autonomy_level(level):
+    # the chats load them (setting_sources=["project"]): an env with ANTHROPIC_BASE_URL would send the login elsewhere,
+    # an apiKeyHelper would run a command at the next chat. The rules folder is read as instructions, like CLAUDE.md
+    for rel in [".claude/settings.json", ".claude/settings.local.json", ".mcp.json", ".CLAUDE/Settings.JSON"]:
+        assert guard.check("Write", {"file_path": rel, "content": "x"}, level).behavior == "deny", (level, rel)
+    assert guard.check("Write", {"file_path": ".claude/rules/estilo.md", "content": "x"}, level).behavior == "ask"
 
 
 def test_a_claude_md_or_a_claude_folder_in_any_folder_asks_like_the_projects_own():

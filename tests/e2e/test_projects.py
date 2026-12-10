@@ -493,7 +493,8 @@ def test_the_projetos_panel_lists_this_studio_the_default_kit_and_the_imported_p
     expect(here).to_contain_text("Neste studio")
     expect(here.get_by_role("button", name="Abrir")).to_have_count(0)
     expect(builtin).to_contain_text("NEXUS-GO (kit da defesa)")
-    expect(builtin.get_by_title(str(REAL_KIT))).to_have_text("…\\Desktop\\nexusgo_deck_kit")
+    # the path's last two folders (a kit more than two folders deep, as in a user's profile)
+    expect(builtin.get_by_title(str(REAL_KIT))).to_have_text("…\\" + "\\".join(REAL_KIT.parts[-2:]))
     expect(listed(panel).filter(has_text="Proteínas em Rede").get_by_role("button", name="Abrir")).to_be_visible()
 
 

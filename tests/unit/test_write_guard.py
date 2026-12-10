@@ -9,11 +9,11 @@ pytestmark = pytest.mark.skipif(sys.platform != "win32", reason="Windows paths")
 from dataclasses import replace
 
 from deck_studio.config import nexus_go_config
-from deck_studio.core.write_guard import WRITE_TOOLS, create_guard
+from deck_studio.core.write_guard import LEVELS, WRITE_TOOLS, create_guard
 
 # a kit root with a space and an accent, and the NEXUS-GO write policy (contract item 6)
-KIT = "C:\\Users\\Yeonatan\\OneDrive\\Área de Trabalho\\deck kit"
-SKILLS = "C:\\Users\\Yeonatan\\.claude\\skills"
+KIT = "C:\\Users\\voce\\OneDrive\\Área de Trabalho\\deck kit"
+SKILLS = "C:\\Users\\voce\\.claude\\skills"
 guard = create_guard({
     "kit_root": KIT,
     "allow_write": ["deck/src/**", "context/**", ".claude/skills/**"],
@@ -55,7 +55,7 @@ def test_a_kit_write_that_no_pattern_covers_asks_and_patterns_stop_at_segment_bo
 
 
 def test_a_write_outside_the_kit_is_denied():
-    for f in ["C:\\Users\\Yeonatan\\Documents\\notes.txt", "D:\\deck kit\\deck\\src\\x.html", "C:\\Users\\Yeonatan\\.claude\\settings.json"]:
+    for f in ["C:\\Users\\voce\\Documents\\notes.txt", "D:\\deck kit\\deck\\src\\x.html", "C:\\Users\\voce\\.claude\\settings.json"]:
         r = write(f)
         assert r.behavior == "deny", f
         assert r.paths == [f]
@@ -142,19 +142,19 @@ def test_read_glob_and_grep_are_allowed_inside_the_kit_and_the_read_folders_and_
     assert r.behavior == "allow"
     assert r.paths == [f"{KIT}\\source\\thesis\\dissertation.tex"]
     assert read(f"{SKILLS}\\tdd\\SKILL.md").behavior == "allow"
-    assert read("C:\\Users\\Yeonatan\\.ssh\\id_ed25519").behavior == "ask"
+    assert read("C:\\Users\\voce\\.ssh\\id_ed25519").behavior == "ask"
     assert read(f"{KIT}\\..\\notes.txt").behavior == "ask"
     glob = guard.check("Glob", {"pattern": "**/*.html"})
     assert glob.behavior == "allow"
     assert glob.paths == [KIT]
     assert guard.check("Grep", {"pattern": "CAFA", "path": "deck/src"}).behavior == "allow"
-    assert guard.check("Grep", {"pattern": "token", "path": "C:\\Users\\Yeonatan"}).behavior == "ask"
-    assert guard.check("Glob", {"pattern": "*.md", "path": "C:/Users/Yeonatan/Documents"}).behavior == "ask"
+    assert guard.check("Grep", {"pattern": "token", "path": "C:\\Users\\voce"}).behavior == "ask"
+    assert guard.check("Glob", {"pattern": "*.md", "path": "C:/Users/voce/Documents"}).behavior == "ask"
 
 
 def test_a_glob_pattern_that_reaches_outside_the_readable_folders_asks():
     # the Glob tool honors an absolute pattern even when path points elsewhere
-    assert guard.check("Glob", {"pattern": "C:/Users/Yeonatan/.ssh/*"}).behavior == "ask"
+    assert guard.check("Glob", {"pattern": "C:/Users/voce/.ssh/*"}).behavior == "ask"
     assert guard.check("Glob", {"pattern": "../**/*.env"}).behavior == "ask"
     assert guard.check("Glob", {"pattern": f"{KIT.replace('\\', '/')}/deck/src/**/*.html"}).behavior == "allow"
     assert guard.check("Glob", {"pattern": f"{SKILLS}\\*\\SKILL.md"}).behavior == "allow"
@@ -259,3 +259,11 @@ def test_a_write_through_an_ntfs_stream_or_a_short_8_3_name_is_denied():
                 "beamer/academico/LATEXM~1", "deck/src/slides/03-data.html:x"]:
         assert g.check("Write", {"file_path": rel}).behavior == "deny", rel
     assert g.check("Write", {"file_path": "deck/src/slides/03-data.html"}).behavior == "allow"
+
+
+@pytest.mark.parametrize("level", LEVELS)
+def test_the_adapter_asks_before_a_write_to_the_claude_code_settings_or_rules_of_the_kit(level):
+    # the chats load the kit's settings (env, apiKeyHelper); .mcp.json and the rules folder are read the same way
+    g = create_guard(nexus_go_config(KIT))
+    for rel in [".claude/settings.json", ".claude/settings.local.json", ".mcp.json", ".claude/rules/estilo.md"]:
+        assert g.check("Write", {"file_path": rel}, level).behavior == "ask", (level, rel)

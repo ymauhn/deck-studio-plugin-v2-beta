@@ -347,4 +347,6 @@ export default function projects(studio) {
     refresh();
     dialog.showModal();
   });
+  // a first run opens on the panel (its link ends in #projetos): the deck is still an empty first project
+  if (new URLSearchParams(location.hash.slice(1)).has('projetos')) button.click();
 }

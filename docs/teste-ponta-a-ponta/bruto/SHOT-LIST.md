@@ -4,7 +4,7 @@ Para a sessão de vídeos (videos-r4). O material vai virar um comercial de 2 a 
 
 ## Os arquivos
 
-- **Onde ficam:** os vídeos ficam fora do git, porque passam do limite de arquivo do GitHub, em `C:\Users\Yeonatan\deck-gerador-testes\teste-ponta-a-ponta\bruto\`.
+- **Onde ficam:** os vídeos ficam fora do git, porque passam do limite de arquivo do GitHub, em `<pasta de testes>\teste-ponta-a-ponta\bruto\`.
 - **`painel-1080p.mp4`:** a aba do studio, onde o projeto é criado. São 1920×1080, 256,8 s, H.264 crf 18.
 - **`projeto-1080p.mp4`:** a aba do projeto novo, de quando abre até a publicação. São 1920×1080, 246,2 s, H.264 crf 18.
 - **Originais:** os `.webm` do Playwright, sem conversão, estão em `bruto\videos\`.
@@ -45,6 +45,6 @@ Para a sessão de vídeos (videos-r4). O material vai virar um comercial de 2 a 
 ## O que o vídeo mostra, de verdade
 
 - **O agente é real:** o Claude Opus, pela assinatura, no Deck Studio da `main` com o conserto do Seguir o agente. Nenhuma resposta foi simulada.
-- **A pasta mock:** `C:\Users\Yeonatan\deck-gerador-testes\mock-e2e`, com as licenças em `LICENCAS.md`.
+- **A pasta mock:** `<pasta de testes>\mock-e2e`, com as licenças em `LICENCAS.md`.
   - os artigos arXiv:2609.29378 (velocidade radial) e arXiv:2503.20086 (forrageamento), ambos CC BY 4.0;
   - duas notas `.md` e duas imagens desenhadas para o teste, CC0.

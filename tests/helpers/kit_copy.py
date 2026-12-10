@@ -6,7 +6,9 @@ import tempfile
 import time
 from pathlib import Path
 
-REAL_KIT = Path(r"C:\Users\Yeonatan\OneDrive\Desktop\nexusgo_deck_kit")
+# the NEXUS-GO deck kit of this computer, named by STUDIO_KIT (the studio's default kit too). Without it, a folder
+# that does not exist: the tests that need the kit skip
+REAL_KIT = Path(os.environ.get("STUDIO_KIT") or "STUDIO_KIT-is-not-set")
 PREFIX = "deck-studio-kit-"
 PARTS = ["deck", "tools", "data", "source/thesis/dissertation.tex", "docs/FACTS.md", "qa/number_audit.md"]
 SKIP = {Path("deck", p) for p in ("dist", "build/studio", "build/harness", "build/tikz-work")}
@@ -14,10 +16,10 @@ SKIP = {Path("deck", p) for p in ("dist", "build/studio", "build/harness", "buil
 
 def make_kit_copy(src=None, extra=()):
     """Copy the kit parts the studio needs (plus `extra` kit-relative paths) into a new temp folder."""
-    src = Path(src or os.environ.get("STUDIO_KIT") or REAL_KIT)
-    if not (src / "deck").is_dir():  # CI and colleagues' machines: the author's kit is not there
+    src = Path(src or REAL_KIT)
+    if not (src / "deck").is_dir():  # CI and most computers: no NEXUS-GO kit there
         import pytest
-        pytest.skip(f"needs the deck kit (STUDIO_KIT, or {REAL_KIT})", allow_module_level=True)
+        pytest.skip("needs the NEXUS-GO deck kit: set STUDIO_KIT to its folder", allow_module_level=True)
     root = Path(tempfile.mkdtemp(prefix=PREFIX))
 
     def ignore(folder, names):

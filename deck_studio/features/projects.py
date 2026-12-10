@@ -1,8 +1,8 @@
 """Projetos (docs/IMPORT.md "HTTP"): the projects this studio can open, and a new talk from a PDF.
 
-- GET /api/projects: {current: {name, path}, projects, projectsFolder}. The default kit comes first (unless it is
-  this studio's own), then the imported projects, newest first; each has `url` while its studio runs, `here` when
-  it is this studio's, and `missing` when its folder is gone. projectsFolder is where new projects go
+- GET /api/projects: {current: {name, path}, projects, projectsFolder}. The default kit, on a computer that
+  has one (STUDIO_KIT), comes first (unless it is this studio's own), then the imported projects, newest first; each
+  has `url` while its studio runs, `here` when it is this studio's, and `missing` when its folder is gone. projectsFolder is where new projects go
   (config["projectsFolder"] in tests).
 - POST /api/projects/import: the raw PDF (x-file-name: its URL-encoded name) and the query {name, format, language,
   folder?, notes?}. It fills the template into the folder, saves the PDF in context/, extracts it into
@@ -17,6 +17,7 @@
 - POST /api/projects/remove {path}: a registered project leaves the list -> {path}; its folder and data stay.
 A project's studio is a child of the studio that starts it, or the one already running on its data dir."""
 import asyncio
+import json
 import os
 import re
 import sys
@@ -38,7 +39,8 @@ FILES_LIMIT = 200  # files in a folder import
 # what a folder import keeps: the sources the agent reads and the images it may put on slides
 KEPT = {".pdf", ".md", ".txt", ".tex", ".bib", ".csv", ".json", ".png", ".jpg", ".jpeg", ".webp", ".svg", ".gif"}
 IMAGES = {".png", ".jpg", ".jpeg", ".webp", ".svg", ".gif"}
-BUILTIN = "NEXUS-GO (kit da defesa)"  # the default kit, in the list; its studio's data dir is the home
+BUILTIN = "NEXUS-GO (kit da defesa)"  # the default kit (STUDIO_KIT), in the list; its studio's data dir is the home
+STARTER = "Primeira apresentação"  # the project a first run makes
 NOT_EMPTY = "Esta pasta já existe e tem arquivos. Escolha uma pasta nova ou vazia."
 EXAMPLE = "C:\\Users\\voce\\Deck Studio\\Projeto" if plataforma.WINDOWS else "/home/voce/Deck Studio/Projeto"
 # Windows paths stop at 260 characters here (LongPathsEnabled is 0): the project's own paths add up to about 75
@@ -83,14 +85,19 @@ def used(path):
         return True
 
 
-def projects_folder(state):
+def is_default(path):
+    """Whether `path` is the default kit; never, on a computer without one."""
+    return bool(DEFAULT_KIT) and key(path) == key(DEFAULT_KIT)
+
+
+def projects_folder(config):
     """Where new projects go: %USERPROFILE%\\Deck Studio, or the config's projectsFolder."""
-    return Path(state.config.get("projectsFolder") or Path.home() / "Deck Studio")
+    return Path(config.get("projectsFolder") or Path.home() / "Deck Studio")
 
 
 def default_folder(state, name):
     """<projects folder>\\<name>, without the characters LaTeX refuses in a path (as the panel suggests it)."""
-    return projects_folder(state) / (" ".join(TEX_UNSAFE.sub("", name).split()).strip(" .") or "Projeto")
+    return projects_folder(state.config) / (" ".join(TEX_UNSAFE.sub("", name).split()).strip(" .") or "Projeto")
 
 
 def free(folder):
@@ -120,7 +127,7 @@ def checked_folder(state, folder, known):
                                           "compila nele.")
     if used(path):
         raise ApiError(400, "folder-not-empty", NOT_EMPTY)
-    for root in [state.kit_root, Path(DEFAULT_KIT), *(Path(p["path"]) for p in known)]:
+    for root in [state.kit_root, *([DEFAULT_KIT] if DEFAULT_KIT else []), *(p["path"] for p in known)]:
         if path.is_relative_to(real(root)):
             raise ApiError(400, "folder-inside", "Esta pasta fica dentro de um projeto ou do kit. Escolha uma fora deles.")
     return path
@@ -138,7 +145,7 @@ async def studio_url(state, kit, data_dir):
     child = children(state).get(key(kit))
     if child and child[0].poll() is None:
         return child[1]
-    url = await asyncio.to_thread(projects.running_url, data_dir, START)  # one that starts gives its URL in moments
+    url = await asyncio.to_thread(running_url, state, data_dir, START)  # one that starts gives its URL in moments
     if url:
         return url
     proc, url, _ = await asyncio.to_thread(projects.start, kit, data_dir, state.home.resolve(), passthrough(state),
@@ -150,9 +157,19 @@ async def studio_url(state, kit, data_dir):
     return url
 
 
+def running_url(state, data_dir, wait=0):
+    """The URL of the studio that runs on `data_dir`, else None (projects.running_url). This studio's own is answered
+    here, and its studio.lock is never opened a second time in this process: on POSIX, closing any descriptor of a
+    file drops every lock the process holds on it, so reading its own lock would let another studio start on its
+    data dir."""
+    if key(data_dir) == key(state.data_dir):
+        return f"http://127.0.0.1:{state.port}/?t={state.token}"
+    return projects.running_url(data_dir, wait)
+
+
 def running(state, kit, data_dir):
     child = children(state).get(key(kit))
-    url = child[1] if child and child[0].poll() is None else projects.running_url(data_dir)
+    url = child[1] if child and child[0].poll() is None else running_url(state, data_dir)
     return {"running": bool(url), "url": url}
 
 
@@ -160,15 +177,15 @@ def running(state, kit, data_dir):
 def list_projects(request: Request):
     state = request.app.state.studio
     here = key(state.kit_root)
-    on_default = here == key(DEFAULT_KIT)
-    builtin = [] if on_default else [{"name": BUILTIN, "path": DEFAULT_KIT, "format": "html", "builtin": True,
-                                      **running(state, DEFAULT_KIT, state.home)}]
+    on_default = is_default(state.kit_root)
+    builtin = [] if on_default or not DEFAULT_KIT else [{"name": BUILTIN, "path": DEFAULT_KIT, "format": "html",
+                                                         "builtin": True, **running(state, DEFAULT_KIT, state.home)}]
     imported = [{**p, **running(state, p["path"], state.home / "projects" / p["slug"]),
                  **({"here": True} if key(p["path"]) == here else {}),
                  **({} if Path(p["path"]).is_dir() else {"missing": True})}
                 for p in reversed(projects.registry(state.home))]
     return {"current": {"name": BUILTIN if on_default else state.config["title"], "path": str(state.kit_root)},
-            "projects": [*builtin, *imported], "projectsFolder": str(projects_folder(state))}
+            "projects": [*builtin, *imported], "projectsFolder": str(projects_folder(state.config))}
 
 
 def context_path(name):
@@ -371,7 +388,7 @@ async def open_project(request: Request):
     path = (await json_body(request)).get("path")
     if not isinstance(path, str) or not path:
         path = None
-    if path and key(path) == key(DEFAULT_KIT):
+    if path and is_default(path):
         kit, data_dir = Path(DEFAULT_KIT), state.home
     else:
         found = path and next((p for p in projects.registry(state.home) if key(p["path"]) == key(path)), None)
@@ -395,6 +412,26 @@ async def remove_project(request: Request):
     if not gone:
         raise ApiError(404, "not-found", "Este projeto não está na lista de projetos.")
     return {"path": gone[0]["path"]}
+
+
+def starter(home, config_path=None):
+    """The project a studio opens when it is given no kit (no --kit, no STUDIO_KIT): the newest of the list whose
+    folder is there. With none, a first one, made from the template with no sources, in the projects folder (the
+    --config file's projectsFolder, if it names one) and in the list like any other. Returns (its folder, whether it
+    was made now). The registry lock spans reading the list, making the project and registering it: two studios
+    started at once make one project, and the second one opens it."""
+    config = json.loads(Path(config_path).read_text(encoding="utf-8")) if config_path else {}
+    with projects.registry_lock(home):
+        known = projects.registry(home)
+        for p in reversed(known):
+            if (Path(p["path"]) / "studio.json").is_file():
+                return p["path"], False
+        folder = free(projects_folder(config) / STARTER)
+        slug = projects.reserve(home, STARTER, {p["slug"] for p in known})
+        projects.create_from_files(folder, STARTER, slug, "html", "pt", {}, "")
+        # save_registry, not register: register takes the lock held here
+        projects.save_registry(home, [*known, projects.entry(STARTER, slug, folder, "html", "pt")])
+    return str(folder), True
 
 
 async def shutdown(state):

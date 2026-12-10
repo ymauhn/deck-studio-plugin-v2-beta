@@ -19,6 +19,10 @@ EXPORT_PT = ("import importlib.util as u; s = u.spec_from_file_location('export_
              "m.main(m.ROOT / 'deck' / 'dist' / 'nexus-go-defesa-pt.pdf')")
 
 
+# what Claude Code reads as settings in the folder it runs in: env, apiKeyHelper, hooks, MCP servers
+CLAUDE_SETTINGS = [".claude/settings.json", ".claude/settings.local.json", ".mcp.json"]
+
+
 def nexus_go_config(kit):
     clean_build = ["node", "deck/build.mjs"]
     clean_pt = [*clean_build, "--pt"]
@@ -52,8 +56,8 @@ def nexus_go_config(kit):
                      # what the studio runs: the build, the job tools and their settings, the packages, and what
                      # Claude Code reads as instructions or settings (at every autonomy level; review of PR #3)
                      "deck/build.mjs", "deck/package.json", "deck/package-lock.json", "deck/tools/**", "tools/**",
-                     "beamer/tools/**", "CLAUDE.md", "**/CLAUDE.md", "AGENTS.md", ".claude/settings.json",
-                     ".claude/settings.local.json", "qa/*.py"],
+                     "beamer/tools/**", "CLAUDE.md", "**/CLAUDE.md", "AGENTS.md", *CLAUDE_SETTINGS, ".claude/rules/**",
+                     "qa/*.py"],
         # the deck's own commands, which the Autônomo level runs without asking (core/shell_policy.py); each one is
         # protected above, so a script is never changed and run without the author
         "localScripts": ["deck/build.mjs", "qa/run_all.py", "qa/audit_numbers.py", "qa/shoot.py",
@@ -125,12 +129,16 @@ def generic_config(kit, fmt="html"):
         "imagesDir": "deck/src/img",
         "fontsCss": None,  # system font stacks: /ui/fonts.css is an empty stylesheet
         "allowWrite": ["deck/src/**", "context/**", ".claude/skills/**", "beamer/**"],
-        # the * crosses folders: beamer/*latexmkrc covers any beamer/**/latexmkrc and .latexmkrc, which latexmk runs
-        "denyWrite": ["studio.json", "deck/build/**", "deck/dist/**", "exports/**", "beamer/*latexmkrc"],
+        # the * crosses folders: beamer/*latexmkrc covers any beamer/**/latexmkrc and .latexmkrc, which latexmk runs.
+        # The chats load the project's Claude Code settings (setting_sources=["project"]): an env or apiKeyHelper
+        # there would send the login elsewhere or run a command, so no level may write them (review of PR #35)
+        "denyWrite": ["studio.json", "deck/build/**", "deck/dist/**", "exports/**", "beamer/*latexmkrc",
+                      *CLAUDE_SETTINGS],
         # the shell's scripts run in the studio deck, and the studio runs the build and the job tools; Claude Code
         # reads a CLAUDE.md, or a .claude folder below the project's own, in any folder it works in as instructions
         "askWrite": ["deck/src/*.js", "deck/src/*.mjs", "deck/src/*.cjs", "deck/src/shell.html", "deck/build.py",
-                     "deck/tools/**", "tools/**", "CLAUDE.md", "**/CLAUDE.md", "*/.claude/*", "qa/*.py",
+                     "deck/tools/**", "tools/**", "CLAUDE.md", "**/CLAUDE.md", "*/.claude/*", ".claude/rules/**",
+                     "qa/*.py",
                      # the judge checks the agent: its prompt and rubric change only with the author
                      ".claude/agents/**", "qa/RUBRICA.md"],
         "localScripts": ["deck/build.py", "deck/tools/export_pdf.py", "tools/overleaf_zip.py", "qa/check_deck.py",

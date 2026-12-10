@@ -15,8 +15,8 @@ from deck_studio.config import nexus_go_config
 from deck_studio.core.shell_policy import local_command
 from deck_studio.core.write_guard import create_guard
 
-KIT = "C:\\Users\\Yeonatan\\OneDrive\\Desktop\\nexusgo_deck_kit"
-BASH_KIT = "/c/Users/Yeonatan/OneDrive/Desktop/nexusgo_deck_kit"
+KIT = "C:\\Users\\voce\\OneDrive\\Desktop\\nexusgo_deck_kit"
+BASH_KIT = "/c/Users/voce/OneDrive/Desktop/nexusgo_deck_kit"
 SCRIPTS = nexus_go_config(KIT)["localScripts"]
 guard = create_guard({**nexus_go_config(KIT), "kitRoot": KIT})
 
@@ -34,7 +34,7 @@ def ok(command):
     f'cd "{BASH_KIT}/deck" && diff -rq src src-pt | grep -v "^Only" ; diff src/engine.js src-pt/engine.js && echo ENGINE_SAME',
     f'cd "{BASH_KIT}/deck/src/slides" && grep -n \'data-f=\\|<section\\|data-component\' 00-opening.html 07-backup.html',
     f'cd "{BASH_KIT}/source/thesis" && sed -n \'185,190p\' dissertation.tex | grep -oiE "million|UniProt"',
-    'cat "C:/Users/Yeonatan/Documents/notas da banca.md"',  # reading outside the kit, read only
+    'cat "C:/Users/voce/Documents/notas da banca.md"',  # reading outside the kit, read only
     "Get-ChildItem deck/src-pt/slides | Select-Object Name",
     "git status --short && git diff --stat",
     'cd beamer/v2-colegas && latexmk -norc -pdf -interaction=nonstopmode nexus-go-v2.tex',
@@ -53,16 +53,16 @@ def test_the_decks_own_commands_and_reads_pass(command):
     ("curl https://example.org -o x", "externa"),
     ("Invoke-WebRequest https://x.org", "externa"),
     (f'cd "{BASH_KIT}/deck/src/slides" && python - <<\'EOF\'\nprint(1)\nEOF', "heredoc"),
-    ('python -I /c/Users/Yeonatan/AppData/Local/Temp/ptcheck/s42.py "$(pwd)"', "substituição"),
+    ('python -I /c/Users/voce/AppData/Local/Temp/ptcheck/s42.py "$(pwd)"', "substituição"),
     ("python -c \"open('deck/src/engine.js','w')\"", "python -c"),
     ("python -m http.server", "python -m"),
-    ("python C:/Users/Yeonatan/AppData/Local/Temp/x.py", "não é do deck"),
-    ("cd /c/Users/Yeonatan/AppData/Local/Temp && python qa/run_all.py", "não é do deck"),
+    ("python C:/Users/voce/AppData/Local/Temp/x.py", "não é do deck"),
+    ("cd /c/Users/voce/AppData/Local/Temp && python qa/run_all.py", "não é do deck"),
     ("echo x > deck/src/slides/00-opening.html", "redirecionamento"),
     ("cat notas.md >> DECISIONS.md", "redirecionamento"),
     ("cp src/components/int-fold.js src-pt/components/int-fold.js", "cp"),
     ("rm -rf deck/src", "rm"),
-    ("mkdir -p /c/Users/Yeonatan/AppData/Local/Temp/ptcheck", "mkdir"),
+    ("mkdir -p /c/Users/voce/AppData/Local/Temp/ptcheck", "mkdir"),
     ("sed -i 's/a/b/' deck/src/slides/00-opening.html", "sed que grava"),
     ("find . -name '*.tmp' -delete", "find"),
     ("latexmk -pdf talk.tex", "latexmk sem -norc"),
@@ -81,8 +81,8 @@ def test_the_web_asks_at_every_level_and_reading_outside_passes_only_in_auto():
     for level in ("ask", "deck", "auto"):
         assert guard.check("WebFetch", {"url": "https://example.org"}, level).behavior == "ask", level
         assert guard.check("WebSearch", {"query": "x"}, level).behavior == "ask", level
-    assert guard.check("Read", {"file_path": "C:\\Users\\Yeonatan\\Documents\\notas.md"}, "auto").behavior == "allow"
-    assert guard.check("Read", {"file_path": "C:\\Users\\Yeonatan\\Documents\\notas.md"}, "deck").behavior == "ask"
+    assert guard.check("Read", {"file_path": "C:\\Users\\voce\\Documents\\notas.md"}, "auto").behavior == "allow"
+    assert guard.check("Read", {"file_path": "C:\\Users\\voce\\Documents\\notas.md"}, "deck").behavior == "ask"
 
 
 def test_every_local_script_is_protected_so_it_is_never_changed_and_run_without_the_author():

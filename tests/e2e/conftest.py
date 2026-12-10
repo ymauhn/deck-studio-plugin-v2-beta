@@ -63,12 +63,14 @@ class Studio:
         return {"x-studio-token": self.token}
 
 
-def _read_url(proc, timeout):
-    """The DECK_STUDIO_URL the server prints when ready; stdout keeps draining afterwards."""
+def _read_url(proc, timeout, lines=None):
+    """The DECK_STUDIO_URL the server prints when ready; stdout keeps draining afterwards, into `lines` if given."""
     found, done = [], threading.Event()
 
     def drain():
         for line in proc.stdout:
+            if lines is not None:
+                lines.append(line.rstrip("\n"))
             m = re.match(r"^DECK_STUDIO_URL=(\S+)$", line.strip())
             if m and not found:
                 found.append(m[1])

@@ -24,13 +24,16 @@ from deck_studio.core import plataforma  # noqa: E402
 from deck_studio.server.app import create_app  # noqa: E402
 from deck_studio.server.state import StudioState  # noqa: E402
 
-DEFAULT_KIT = r"C:\Users\Yeonatan\OneDrive\Desktop\nexusgo_deck_kit"
+# this computer's own kit (a NEXUS-GO style one, with no studio.json), named by STUDIO_KIT; None on most computers.
+# Without --kit and without it, the studio opens the newest project of the list, or a first one that it makes
+DEFAULT_KIT = str(Path(os.environ["STUDIO_KIT"])) if os.environ.get("STUDIO_KIT") else None
 DEFAULT_DATA = plataforma.data_home()  # the default kit's, and the home
 
 
 def parse_args(argv=None):
     p = argparse.ArgumentParser(prog="python -m deck_studio", description="Deck Studio: local AI editor for slide decks.")
-    p.add_argument("--kit", default=DEFAULT_KIT, help="deck kit root")
+    p.add_argument("--kit", default=DEFAULT_KIT, help="deck kit root (default: STUDIO_KIT, else the newest project of "
+                                                     "the list, or a first one made from the template)")
     p.add_argument("--port", type=int, default=0, help="0 picks a free port")
     p.add_argument("--data", help="app data dir (default: %%LOCALAPPDATA%%\\deck-studio, or ~/.local/share/deck-studio on Linux; a "
                                                    "project's own, under --home)")
@@ -107,6 +110,12 @@ async def main(args):
     if args.parent_pid:
         watch_parent(args.parent_pid)
     home = Path(args.home or args.data or DEFAULT_DATA)
+    first_run = False
+    if not args.kit:
+        from deck_studio.features.projects import starter  # here: that module imports this one
+        args.kit, first_run = starter(home, args.config)
+        if first_run:  # the same flag picks the #projetos link below; tests/e2e/test_first_run.py reads this line
+            print(f"Primeira abertura: criei o projeto em {args.kit}.", flush=True)
     data = Path(args.data) if args.data else default_data(args.kit, home)
     if data is None:
         print("Esta pasta é um projeto do Deck Studio fora da lista de projetos. Para abri-lo, dê a ele uma pasta de "
@@ -140,7 +149,7 @@ async def main(args):
     os.write(lock, url.encode("utf-8"))
     print(f"DECK_STUDIO_URL={url}", flush=True)
     if not args.no_open:
-        webbrowser.open(url)
+        webbrowser.open(f"{url}#projetos" if first_run else url)  # a first run starts on Projetos (ui/features/projects.js)
     await serving
 
 
