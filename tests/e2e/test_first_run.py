@@ -40,9 +40,11 @@ def test_with_no_kit_the_studio_makes_a_first_project_and_the_next_start_opens_i
             listed = projects.call(url, "/api/projects")
             assert listed["current"] == {"name": "Primeira apresentação", "path": str(folder)}
             (project,) = listed["projects"]  # no default kit in the list, and no second first project
-            assert {k: project.get(k) for k in ("name", "slug", "path", "format", "language", "here", "url")} == {
+            assert {k: project.get(k) for k in ("name", "slug", "path", "format", "language", "here")} == {
                 "name": "Primeira apresentação", "slug": "primeira-apresentacao", "path": str(folder), "format": "html",
-                "language": "pt", "here": True, "url": url}  # its url: the studio runs on the project's own data dir
+                "language": "pt", "here": True}
+            # it runs on the project's own data dir, as when Projetos opens it
+            assert projects.running_url(tmp_path.resolve() / "home" / "projects" / "primeira-apresentacao") == url
             build = wait_until(lambda: (b := projects.call(url, "/api/status")["build"])["ok"] is not None and b,
                                timeout=60, message="the first build")
             assert build["ok"], build
