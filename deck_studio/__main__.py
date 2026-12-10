@@ -42,7 +42,8 @@ def parse_args(argv=None):
     p.add_argument("--home", help="Deck Studio's home: projects.json and the projects' data dirs (default: --data, "
                                   "else %%LOCALAPPDATA%%\\deck-studio)")
     p.add_argument("--parent-pid", type=int, help="exit when this process ends (a project's studio and its parent)")
-    p.add_argument("--claude", help="your own Claude Code executable, when it is not on PATH nor in its usual place")
+    p.add_argument("--claude", help="your own Claude Code executable, when it is not on PATH nor in its usual place "
+                                    "(on Windows, claude.exe: the Agent SDK does not run npm's claude.cmd)")
     return p.parse_args(argv)
 
 

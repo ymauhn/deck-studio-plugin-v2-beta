@@ -1,9 +1,13 @@
 """Conexão (docs/DISTRIBUICAO.md): finding the Claude Code the person installed, what it says about itself, and the
 choice between its own sign-in and an API key from the environment."""
+import asyncio
 import json
 import os
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from types import SimpleNamespace
+
+import pytest
 
 from deck_studio.features import connection
 from tests.helpers.fake_claude import LOGGED_OUT, make_fake_claude, variables_seen
@@ -116,7 +120,14 @@ def test_the_key_goes_to_the_chat_only_after_the_person_chose_it(tmp_path):
     state = studio(tmp_path, api_key=KEY, choice="api-key")
 
     assert connection.auth(state) == "api-key"
-    assert connection.child_env(state) == {"ANTHROPIC_API_KEY": KEY}
+    assert connection.child_env(state)["ANTHROPIC_API_KEY"] == KEY
+
+
+def test_with_the_key_the_shell_commands_of_the_agent_never_see_it(tmp_path):
+    # the CLI keeps the key for its API calls and strips it from Bash, PowerShell and hooks (code.claude.com, env-vars)
+    state = studio(tmp_path, api_key=KEY, choice="api-key")
+
+    assert connection.child_env(state)["CLAUDE_CODE_SUBPROCESS_ENV_SCRUB"] == "1"
 
 
 def test_a_choice_of_the_key_without_a_key_falls_back_to_the_login(tmp_path):
@@ -131,3 +142,17 @@ def test_the_choice_of_the_login_wins_over_a_key_that_is_there(tmp_path):
 
     assert connection.auth(state) == "claude"
     assert connection.child_env(state) == {}
+
+
+# ---------- an executable the Agent SDK refuses ----------
+
+@pytest.mark.skipif(sys.platform != "win32", reason="the SDK refuses .cmd and .bat only on Windows")
+def test_npm_s_claude_cmd_given_in_the_argument_counts_as_missing_and_the_screen_says_why(tmp_path):
+    shim = executable(tmp_path / "npm", "claude.cmd")
+    state = SimpleNamespace(home=tmp_path, api_key=None, probe=True, claude_arg=str(shim), claude=str(shim),
+                            fake_agent=None, extras={})
+
+    assert connection.missing(state) is True
+    with ThreadPoolExecutor(1) as pool:  # a thread of its own: Playwright's tests keep a loop running in this one
+        shown = pool.submit(asyncio.run, connection.status(state)).result()
+    assert (shown["found"], shown["batch"], shown["ok"]) == (True, True, False)

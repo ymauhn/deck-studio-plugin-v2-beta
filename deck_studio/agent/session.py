@@ -67,6 +67,7 @@ class ChatSession:
         self.model = model  # changes apply from the next turn on
         self.effort = effort  # "" is the model's default; a change reconnects on the next turn, resuming
         self._client_effort = effort
+        self._client_auth = None  # the credential the client connected with (features/connection.py)
         self.resume = resume  # the SDK session id this chat continues, if any
         self.on_event = on_event
         self.closed = False
@@ -111,7 +112,10 @@ class ChatSession:
         self.turn_id = turn_id
         try:
             self.state.history.begin(turn_id, {"chatId": self.chat_id, "text": text})
-            if self.client is not None and self._client_effort != self.effort:  # effort is fixed at connect
+            # effort and the credential are fixed at connect. The credential is the Conexão choice in
+            # <home>/connection.json, which any window (this app or a project's studio) may have changed since
+            if self.client is not None and (self._client_effort != self.effort
+                                            or self._client_auth != connection.auth(self.state)):
                 await self._disconnect()
             if self.client is None:
                 await self._connect(turn_id)
@@ -143,6 +147,7 @@ class ChatSession:
         """Connect a new client. When the chat's SDK session cannot be resumed (the CLI sweeps old transcripts), a
         new session takes over, and the chat says that the old context is gone."""
         self._client_effort = self.effort
+        self._client_auth = connection.auth(self.state)
         self.client = make_client(self.state, self.model, self)
         try:
             await self.client.connect()

@@ -161,8 +161,8 @@ async def send_message(chat_id: str, request: Request):
     selection = body.get("selection") if isinstance(body.get("selection"), list) else []
     selection = [s for s in selection if isinstance(s, dict)][:50]
     if connection.missing(state):
-        raise ApiError(503, "no-claude", "O Claude Code não foi encontrado neste computador. Abra Conexão, na barra "
-                                         "de cima, para ver como instalar.")
+        raise ApiError(503, "no-claude", "O Deck Studio não achou um Claude Code que ele possa rodar. Veja em "
+                                         "Conexão o que falta.")
     if state.turn_lock.locked():
         raise ApiError(409, "busy", "Outro pedido está em andamento.")
     await state.turn_lock.acquire()  # released by this turn's turn-end, which every session path emits

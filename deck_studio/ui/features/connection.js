@@ -1,7 +1,8 @@
 // Conexão: a top-bar button and a dialog that says which Claude Code the chats run on (found or not, its version,
 // whether it answers, whether it is signed in) and lets the author choose between that sign-in and an API key of their
-// own from the environment. The dialog opens by itself the first time, and whenever something is missing. Nobody signs
-// in here: the dialog only names the command to run in a terminal, and the key's value never reaches this page.
+// own from the environment. The dialog opens by itself the first time, when the page loads with something missing, and
+// when a message cannot go out because there is no Claude Code to run. Nobody signs in here: the dialog only names the
+// command to run in a terminal, and the key's value never reaches this page.
 const make = (tag, props = {}, ...children) => {
   const el = Object.assign(document.createElement(tag), props);
   el.append(...children);
@@ -18,6 +19,7 @@ function facts(c) {
   if (c.test) return [['Agente', 'Agente de teste, sem o Claude Code', '']];
   const rows = [['Claude Code', c.found ? `Encontrado em ${c.path}` : 'Não encontrado neste computador', c.found ? 'ok' : 'attention']];
   if (!c.found) return rows;
+  if (c.batch) return [...rows, ['Executável', 'Atalho do npm (.cmd), que o Deck Studio não consegue rodar', 'attention']];
   rows.push(['Resposta', c.responds ? 'Responde' : 'Não respondeu', c.responds ? 'ok' : 'attention']);
   if (!c.responds) return rows;
   rows.push(['Versão', c.version ?? 'Não deu para ler a versão', c.version ? '' : 'attention']);
@@ -33,6 +35,10 @@ function next(c) {
   const link = make('a', { href: c.installUrl, target: '_blank', rel: 'noopener noreferrer', textContent: c.installUrl.replace('https://', '') });
   if (c.test) return [];
   if (!c.found) return ['Instale o Claude Code pela página oficial da Anthropic: ', link, '. Depois, clique em Conferir de novo.'];
+  if (c.batch) {
+    return ['O Deck Studio roda só o ', code('claude.exe'), '. Instale o Claude Code nativo pela página oficial: ', link,
+      ', ou abra o Deck Studio com ', code('--claude'), ' apontando para o claude.exe.'];
+  }
   if (!c.responds) {
     return ['O Claude Code foi encontrado, mas não respondeu. Num terminal, rode ', code('claude --version'),
       ' para ver o erro. Se for preciso, instale de novo pela página oficial: ', link, '.'];
@@ -117,6 +123,8 @@ export default function (studio) {
   }
 
   button.addEventListener('click', async () => open(await load()));
-  // the first time, and whenever a chat could not start: the screen comes by itself
+  // the screen comes by itself the first time, when the page loads with something missing, and when a message could not
+  // go out for want of a Claude Code (app.js)
   load().then((c) => { if (c && (!c.ok || !c.seen)) open(c); });
+  studio.on('no-claude', async () => open(await load()));
 }

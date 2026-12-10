@@ -104,18 +104,31 @@ def auth(state):
 
 
 def child_env(state):
-    """The variables a chat's Claude Code child gets for the credential: the key, when it is the choice."""
-    return {"ANTHROPIC_API_KEY": state.api_key} if auth(state) == "api-key" else {}
+    """The variables a chat's Claude Code child gets for the credential: the key, when it is the choice. With it goes
+    CLAUDE_CODE_SUBPROCESS_ENV_SCRUB, so the CLI keeps the key for its own API calls and strips it from every process
+    it starts (Bash, PowerShell, hooks, stdio MCP servers): an `echo $ANTHROPIC_API_KEY` the agent runs, by mistake or
+    by an instruction planted in a PDF, prints nothing. With the scrub the CLI ignores a permissions.defaultMode from
+    settings (its own message, 2.1.340); these sessions set permission_mode "default" and decide every call in their
+    PreToolUse hook anyway."""
+    if auth(state) != "api-key":
+        return {}
+    return {"ANTHROPIC_API_KEY": state.api_key, "CLAUDE_CODE_SUBPROCESS_ENV_SCRUB": "1"}
+
+
+def batch(state):
+    """Whether the executable is a .cmd or .bat script on Windows, like npm's claude.cmd shim given in --claude: the
+    Agent SDK refuses to run one there. The scripted agent runs no CLI, so a test's stand-in may be one."""
+    return plataforma.WINDOWS and not state.fake_agent and Path(state.claude or "").suffix.lower() in (".cmd", ".bat")
 
 
 def missing(state):
-    """Whether no chat can start: there is no Claude Code executable to run. Without --claude it is looked for
-    again while there is none, so one installed since the studio opened is found."""
+    """Whether no chat can start: there is no Claude Code executable the SDK will run. Without --claude it is looked
+    for again while there is none, so one installed since the studio opened is found."""
     if not state.probe:
         return False
     if not state.claude_arg and not (state.claude and Path(state.claude).is_file()):
         state.claude = find()
-    return not (state.claude and Path(state.claude).is_file())
+    return not (state.claude and Path(state.claude).is_file()) or batch(state)
 
 
 async def status(state, refresh=False):
@@ -127,8 +140,9 @@ async def status(state, refresh=False):
         state.extras["connection"] = (await asyncio.to_thread(inspect, state.claude) if state.probe
                                       else {**inspect(None), "test": True})
     probe, chosen, test = state.extras["connection"], auth(state), not state.probe
-    ok = test or (probe["responds"] and (chosen == "api-key" or probe["login"] is not False))
-    return {**probe, "apiKey": bool(state.api_key), "auth": chosen, "ok": ok,
+    shim = batch(state)
+    ok = test or (not shim and probe["responds"] and (chosen == "api-key" or probe["login"] is not False))
+    return {**probe, "batch": shim, "apiKey": bool(state.api_key), "auth": chosen, "ok": ok,
             "seen": test or bool(saved(state).get("seen")), "installUrl": INSTALL_URL}
 
 
@@ -148,12 +162,7 @@ async def set_connection(request: Request):
         if body["auth"] == "api-key" and not state.api_key:
             raise ApiError(409, "no-key", "Não há chave de API no ambiente. Feche o Deck Studio, defina "
                                           "ANTHROPIC_API_KEY no terminal e abra de novo.")
-        if state.turn_lock.locked():
-            raise ApiError(409, "busy", "Espere o pedido em andamento terminar para trocar a conexão.")
-        data["auth"] = body["auth"]
-        for chat in state.chats.values():  # the next message of each chat connects again, on the new choice
-            if chat.session:
-                await chat.session.close()
+        data["auth"] = body["auth"]  # each chat, here or in another window, reconnects on its next message
     if body.get("seen") is True:
         data["seen"] = True
     state.home.mkdir(parents=True, exist_ok=True)

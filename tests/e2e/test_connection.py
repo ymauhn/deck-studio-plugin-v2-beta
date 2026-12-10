@@ -76,7 +76,9 @@ def test_without_claude_code_the_screen_links_the_official_install_page_and_no_c
         screen(page).get_by_role("button", name="Fechar").click()
 
         send(page, "#scenario:hello")
-        expect(page.get_by_role("alert")).to_contain_text("O Claude Code não foi encontrado neste computador")
+        expect(screen(page)).to_contain_text("Não encontrado neste computador")  # the screen comes back at once
+        screen(page).get_by_role("button", name="Fechar").click()
+        expect(page.get_by_role("alert")).to_contain_text("O Deck Studio não achou um Claude Code que ele possa rodar")
         expect(answers(page)).to_have_count(0)
 
         open_studio(page, s)  # still missing: the screen comes back by itself
@@ -128,6 +130,37 @@ def test_the_api_key_of_the_environment_is_used_only_after_the_author_chooses_it
         expect(answers(page).last).to_have_text(f"Credencial: api-key. Executável: {claude.name}.")
 
         assert KEY not in page.content()  # the page knows there is a key, never which
+
+
+def test_a_claude_code_signed_in_with_a_console_key_answers_though_its_session_bills_a_key(project, tmp_path, page):
+    # what `claude auth status` 2.1.340 says for a Console login: the key is the person's own, not one by surprise
+    claude = make_fake_claude(tmp_path, status={"loggedIn": True, "authMethod": "api_key", "apiProvider": "firstParty",
+                                                "apiKeySource": "/login managed key"})
+    with run_studio("--claude", claude, kit=project) as s:
+        open_studio(page, s)
+        expect(screen(page)).to_contain_text("Com login: conta do Console, cobrada pela API")
+        screen(page).get_by_role("button", name="Fechar").click()
+
+        send(page, "#scenario:own-key")
+        expect(answers(page).last).to_have_text(f"Credencial: claude. Executável: {claude.name}.")
+
+
+def test_a_choice_made_in_another_window_applies_to_an_open_chat_from_its_next_message(project, tmp_path, api):
+    claude = make_fake_claude(tmp_path)
+    with run_studio("--claude", claude, kit=project, env={"ANTHROPIC_API_KEY": KEY}) as s:
+        def answer(text):
+            r = api.post(f"{s.base}/api/chats/{chat}/messages", headers=s.headers, data={"text": "#scenario:connection"})
+            assert r.status == 202, r.text()
+            wait_until(lambda: any(m.get("text") == text for m in
+                                   api.get(f"{s.base}/api/chats", headers=s.headers).json()[0]["messages"]), message=text)
+            wait_until(lambda: not api.get(f"{s.base}/api/status", headers=s.headers).json()["busy"], message="idle")
+
+        assert api.post(f"{s.base}/api/connection", headers=s.headers, data={"auth": "api-key"}).ok
+        chat = api.post(f"{s.base}/api/chats", headers=s.headers, data={}).json()["id"]
+        answer(f"Credencial: api-key. Executável: {claude.name}.")
+        # a project's studio shares connection.json: the person went back to the login there
+        (s.data / "connection.json").write_text(json.dumps({"auth": "claude", "seen": True}), encoding="utf-8")
+        answer(f"Credencial: claude. Executável: {claude.name}.")
 
 
 def test_the_api_key_never_reaches_a_log_a_file_or_an_answer_of_the_server(project, tmp_path, api):
