@@ -235,14 +235,15 @@ def running_url(data_dir, wait=0):
         time.sleep(0.1)
 
 
-def start(kit, data_dir, home, extra=(), timeout=60):
+def start(kit, data_dir, home, extra=(), timeout=60, env=None):
     """Start a studio on `kit` as a child of this one: no window, no browser, and it exits when this process does
     (--parent-pid). Waits for its DECK_STUDIO_URL line; returns (process, URL or None, its last output lines).
-    Its output is drained for good, and goes on to this studio's stderr."""
+    Its output is drained for good, and goes on to this studio's stderr. `env` adds variables to its environment
+    (the person's own API key: by the environment, never in argv, which other processes can read)."""
     argv = [sys.executable, "-m", "deck_studio", "--kit", str(kit), "--data", str(data_dir), "--home", str(home),
             "--port", "0", "--no-open", "--parent-pid", str(os.getpid()), *extra]
     proc = subprocess.Popen(argv, cwd=APP, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                            creationflags=plataforma.NO_WINDOW, **plataforma.NEW_GROUP, env={**os.environ, "PYTHONIOENCODING": "utf-8"},
+                            creationflags=plataforma.NO_WINDOW, **plataforma.NEW_GROUP, env={**os.environ, "PYTHONIOENCODING": "utf-8", **(env or {})},
                             text=True, encoding="utf-8", errors="replace")
     found, done, tail = [], threading.Event(), collections.deque(maxlen=5)
 

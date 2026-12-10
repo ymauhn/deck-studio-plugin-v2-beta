@@ -127,8 +127,10 @@ def checked_folder(state, folder, known):
 
 
 def passthrough(state):
-    """This studio's own --fake-agent and --config: in tests, its children are scripted and safe too."""
+    """This studio's own --fake-agent and --config: in tests, its children are scripted and safe too. And its
+    --claude: a project's studio runs the same Claude Code."""
     extra = ["--fake-agent", str(state.fake_agent.resolve())] if state.fake_agent else []
+    extra += ["--claude", str(state.claude_arg)] if state.claude_arg else []
     return [*extra, "--config", str(Path(state.config_path).resolve())] if state.config_path else extra
 
 
@@ -142,7 +144,7 @@ async def studio_url(state, kit, data_dir):
     if url:
         return url
     proc, url, _ = await asyncio.to_thread(projects.start, kit, data_dir, state.home.resolve(), passthrough(state),
-                                           START)
+                                           START, {"ANTHROPIC_API_KEY": state.api_key} if state.api_key else None)
     if not url:  # its last lines went to this studio's stderr
         projects.stop_tree(proc.pid)
         raise ApiError(500, "no-studio", "O studio do projeto não abriu. Tente abrir de novo em Projetos.")

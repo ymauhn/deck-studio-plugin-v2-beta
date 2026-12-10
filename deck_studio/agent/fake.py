@@ -4,8 +4,10 @@ Each user message picks <scenarios>/<name>.json with the marker #scenario:<name>
 A scenario is {"init"?: {...}, "steps": [...]}. Steps:
 - {"say": text}: text deltas and the assistant message; {{model}}, {{effort}}, {{message}} (the user message's text), {{session}} (the session id: options.resume when
   resuming), {{selection}}, {{selection_raw}}, {{images}} (the message's images with their captions), {{result}}
-  (the text of the last tool result), {{context}} (what that call's PostToolUse hooks added) and {{appendix}} (what
-  the system prompt adds to the Claude Code preset) are filled in;
+  (the text of the last tool result), {{context}} (what that call's PostToolUse hooks added), {{appendix}} (what
+  the system prompt adds to the Claude Code preset), {{credential}} ("api-key" when the session's child would get
+  the person's API key, else "claude": never the key itself) and {{cli}} (the file name of the executable the
+  session would run) are filled in;
 - {"tool": name, "input": {...}}: a tool call as the CLI makes it, through the options' real PreToolUse and
   PostToolUse hooks; Edit, Write and Read act on the files (relative paths are in the kit), other tools are only
   simulated, never run; {"approval": name, "input": {...}} is the same, for a call the guard asks about;
@@ -140,7 +142,9 @@ class FakeClient:
                   "selection": lambda: selection_of(text),
                   "selection_raw": lambda: raw_selection(text), "images": lambda: images_of(content),
                   "result": lambda: self._result, "context": lambda: self._context,
-                  "appendix": lambda: (self.options.system_prompt or {}).get("append", "")}
+                  "appendix": lambda: (self.options.system_prompt or {}).get("append", ""),
+                  "credential": lambda: "api-key" if "ANTHROPIC_API_KEY" in self.options.env else "claude",
+                  "cli": lambda: Path(self.options.cli_path).name if self.options.cli_path else "nenhum"}
         last = ""
         try:
             for step in scenario["steps"]:

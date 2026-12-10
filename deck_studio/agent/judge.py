@@ -12,6 +12,7 @@ import time
 from pathlib import Path
 
 from deck_studio.agent.sdk import MAX_LINE
+from deck_studio.features import connection
 from claude_agent_sdk import (AssistantMessage, ClaudeAgentOptions, PermissionResultAllow, PermissionResultDeny,
                               ResultMessage, TextBlock, query)
 
@@ -44,6 +45,8 @@ async def judge(state, focus=""):
     if state.fake_agent:  # tests: no real session
         report = "# Juiz\n\n(agente de teste) Nenhum item bloqueante.\n"
     else:
+        if connection.missing(state):  # without cli_path the SDK would run its bundled copy
+            raise ValueError("Claude Code not found: the author opens Conexão, in the top bar, to see how to install it.")
         root = kit.resolve()
 
         async def can_use_tool(name, tool_input, context):
@@ -54,7 +57,7 @@ async def judge(state, focus=""):
             return PermissionResultDeny(message="O juiz só lê os arquivos do projeto.")
 
         options = ClaudeAgentOptions(
-            cwd=str(root), model=state.settings.get("model") or "opus", system_prompt=_prompt(kit),
+            cli_path=state.claude, cwd=str(root), model=state.settings.get("model") or "opus", system_prompt=_prompt(kit),
             # no allowed_tools: those would be approved before can_use_tool runs, reads outside the project included
             disallowed_tools=["Bash", "PowerShell", "Write", "Edit", "MultiEdit", "NotebookEdit", "WebFetch",
                               "WebSearch", "Task", "Agent", "TodoWrite"],
@@ -62,7 +65,8 @@ async def judge(state, focus=""):
             # the judge reads the contact sheet and the slide images: one stream-json line holds a whole image, over the
             # SDK default of 1 MiB (the first acceptance run failed three times on it, 04/11)
             max_buffer_size=MAX_LINE,
-            env={"CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1", "ENABLE_CLAUDEAI_MCP_SERVERS": "false"})
+            env={"CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1", "ENABLE_CLAUDEAI_MCP_SERVERS": "false",
+                 **connection.child_env(state)})
         texts, result = [], None
 
         async def prompt():

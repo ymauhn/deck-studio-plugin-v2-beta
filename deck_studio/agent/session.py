@@ -20,7 +20,7 @@ from deck_studio.agent import judge
 from deck_studio.agent.prompt import user_content
 from deck_studio.agent.sdk import SHELL_TOOLS, make_client
 from deck_studio.core.write_guard import DEFAULT_LEVEL, WRITE_TOOLS
-from deck_studio.features import approvals, language
+from deck_studio.features import approvals, connection, language
 from deck_studio.render import Renderer
 
 IMAGES = 4  # ponytail: images of a selection's first 4 slides; the agent takes screenshots of the others itself
@@ -241,15 +241,20 @@ class ChatSession:
         return None
 
     async def _refusal(self, init):
-        """Auth gate, checked on every init message: only the subscription login may answer."""
+        """Auth gate, checked on every init message: a chat runs on the credential the Conexão screen shows, never
+        on another one. With the person's own API key (their choice there), or a Claude Code they signed in to with
+        a key or a cloud provider, the chat is theirs to bill. Otherwise only the subscription login may answer."""
+        conn = await connection.status(self.state)
+        if conn["auth"] == "api-key" or conn["method"] in connection.KEYED:
+            return None
         source = init.get("apiKeySource")
         if source != "none":
-            return (f"Chat recusado: ele usaria a chave de API ({source}) em vez da sua assinatura do Claude, "
-                    "e esse uso é cobrado à parte.")
+            return (f"Chat recusado: ele usaria uma chave de API ({source}) em vez do login do seu Claude Code, "
+                    "e esse uso é cobrado à parte. Para usar a sua chave de API, escolha-a em Conexão.")
         account = (await self.client.get_server_info() or {}).get("account") or {}
         if not account.get("subscriptionType"):
-            return ('Chat recusado: este login do Claude não tem uma assinatura. Entre de novo com '
-                    '"claude auth login" num terminal e tente outra vez.')
+            return ('Chat recusado: o seu Claude Code não está com o login de uma assinatura. Num terminal, rode '
+                    '"claude auth login" e tente outra vez. Conexão, na barra de cima, mostra o que falta.')
         return None
 
     async def _fail(self, turn_id, message, detail=""):
