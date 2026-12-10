@@ -1,8 +1,8 @@
 """Projetos (docs/IMPORT.md "HTTP"): the projects this studio can open, and a new talk from a PDF.
 
-- GET /api/projects: {current: {name, path}, projects, projectsFolder}. The default kit comes first (unless it is
-  this studio's own), then the imported projects, newest first; each has `url` while its studio runs, `here` when
-  it is this studio's, and `missing` when its folder is gone. projectsFolder is where new projects go
+- GET /api/projects: {current: {name, path}, projects, projectsFolder}. The default kit, on a computer that
+  has one (STUDIO_KIT), comes first (unless it is this studio's own), then the imported projects, newest first; each
+  has `url` while its studio runs, `here` when it is this studio's, and `missing` when its folder is gone. projectsFolder is where new projects go
   (config["projectsFolder"] in tests).
 - POST /api/projects/import: the raw PDF (x-file-name: its URL-encoded name) and the query {name, format, language,
   folder?, notes?}. It fills the template into the folder, saves the PDF in context/, extracts it into
@@ -38,7 +38,8 @@ FILES_LIMIT = 200  # files in a folder import
 # what a folder import keeps: the sources the agent reads and the images it may put on slides
 KEPT = {".pdf", ".md", ".txt", ".tex", ".bib", ".csv", ".json", ".png", ".jpg", ".jpeg", ".webp", ".svg", ".gif"}
 IMAGES = {".png", ".jpg", ".jpeg", ".webp", ".svg", ".gif"}
-BUILTIN = "NEXUS-GO (kit da defesa)"  # the default kit, in the list; its studio's data dir is the home
+BUILTIN = "NEXUS-GO (kit da defesa)"  # the default kit (STUDIO_KIT), in the list; its studio's data dir is the home
+STARTER = "Primeira apresentação"  # the project a first run makes
 NOT_EMPTY = "Esta pasta já existe e tem arquivos. Escolha uma pasta nova ou vazia."
 EXAMPLE = "C:\\Users\\voce\\Deck Studio\\Projeto" if plataforma.WINDOWS else "/home/voce/Deck Studio/Projeto"
 # Windows paths stop at 260 characters here (LongPathsEnabled is 0): the project's own paths add up to about 75
@@ -83,9 +84,14 @@ def used(path):
         return True
 
 
-def projects_folder(state):
+def is_default(path):
+    """Whether `path` is the default kit; never, on a computer without one."""
+    return bool(DEFAULT_KIT) and key(path) == key(DEFAULT_KIT)
+
+
+def projects_folder(state=None):
     """Where new projects go: %USERPROFILE%\\Deck Studio, or the config's projectsFolder."""
-    return Path(state.config.get("projectsFolder") or Path.home() / "Deck Studio")
+    return Path(state and state.config.get("projectsFolder") or Path.home() / "Deck Studio")
 
 
 def default_folder(state, name):
@@ -120,7 +126,7 @@ def checked_folder(state, folder, known):
                                           "compila nele.")
     if used(path):
         raise ApiError(400, "folder-not-empty", NOT_EMPTY)
-    for root in [state.kit_root, Path(DEFAULT_KIT), *(Path(p["path"]) for p in known)]:
+    for root in [state.kit_root, *([DEFAULT_KIT] if DEFAULT_KIT else []), *(p["path"] for p in known)]:
         if path.is_relative_to(real(root)):
             raise ApiError(400, "folder-inside", "Esta pasta fica dentro de um projeto ou do kit. Escolha uma fora deles.")
     return path
@@ -160,9 +166,9 @@ def running(state, kit, data_dir):
 def list_projects(request: Request):
     state = request.app.state.studio
     here = key(state.kit_root)
-    on_default = here == key(DEFAULT_KIT)
-    builtin = [] if on_default else [{"name": BUILTIN, "path": DEFAULT_KIT, "format": "html", "builtin": True,
-                                      **running(state, DEFAULT_KIT, state.home)}]
+    on_default = is_default(state.kit_root)
+    builtin = [] if on_default or not DEFAULT_KIT else [{"name": BUILTIN, "path": DEFAULT_KIT, "format": "html",
+                                                         "builtin": True, **running(state, DEFAULT_KIT, state.home)}]
     imported = [{**p, **running(state, p["path"], state.home / "projects" / p["slug"]),
                  **({"here": True} if key(p["path"]) == here else {}),
                  **({} if Path(p["path"]).is_dir() else {"missing": True})}
@@ -371,7 +377,7 @@ async def open_project(request: Request):
     path = (await json_body(request)).get("path")
     if not isinstance(path, str) or not path:
         path = None
-    if path and key(path) == key(DEFAULT_KIT):
+    if path and is_default(path):
         kit, data_dir = Path(DEFAULT_KIT), state.home
     else:
         found = path and next((p for p in projects.registry(state.home) if key(p["path"]) == key(path)), None)
@@ -395,6 +401,21 @@ async def remove_project(request: Request):
     if not gone:
         raise ApiError(404, "not-found", "Este projeto não está na lista de projetos.")
     return {"path": gone[0]["path"]}
+
+
+def starter(home):
+    """The project a studio opens when it is given no kit (no --kit, no STUDIO_KIT): the newest of the list whose
+    folder is there. With none, a first one, made from the template with no sources, in the projects folder and in
+    the list like any other. Returns (its folder, whether it was made now)."""
+    known = projects.registry(home)
+    for p in reversed(known):
+        if (Path(p["path"]) / "studio.json").is_file():
+            return p["path"], False
+    folder = free(projects_folder() / STARTER)
+    slug = projects.reserve(home, STARTER, {p["slug"] for p in known})
+    projects.create_from_files(folder, STARTER, slug, "html", "pt", {}, "")
+    projects.register(home, projects.entry(STARTER, slug, folder, "html", "pt"))
+    return str(folder), True
 
 
 async def shutdown(state):

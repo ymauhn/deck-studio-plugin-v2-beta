@@ -1,0 +1,61 @@
+"""A studio started with no kit (no --kit, no STUDIO_KIT), as on a computer that just installed it: it makes a first
+project from the template, lists it like any other and opens on it; the next start opens the same project. A link
+that ends in #projetos opens on the Projetos panel (the first run's browser tab gets it).
+
+No deck kit is needed here: these run on every computer and in the CI. The profile (the projects folder) and the
+home are temp folders."""
+import os
+import subprocess
+import sys
+from contextlib import contextmanager
+
+from playwright.sync_api import expect
+
+from deck_studio import projects
+from deck_studio.core import plataforma
+from tests.e2e.conftest import ROOT, SCENARIOS, _read_url, wait_until
+
+
+@contextmanager
+def no_kit_studio(profile):
+    """`python -m deck_studio` with no kit, the user's folder being `profile`; yields its launch URL."""
+    env = {k: v for k, v in os.environ.items() if k != "STUDIO_KIT"}
+    env.update(USERPROFILE=str(profile), HOME=str(profile))
+    proc = subprocess.Popen(
+        [sys.executable, "-m", "deck_studio", "--home", str(profile / "home"), "--port", "0", "--no-open",
+         "--fake-agent", str(SCENARIOS)],
+        cwd=ROOT, stdout=subprocess.PIPE, text=True, encoding="utf-8", env=env, **plataforma.NEW_GROUP)
+    try:
+        yield _read_url(proc, 60)
+    finally:
+        plataforma.kill_tree(proc.pid)
+        proc.wait()
+
+
+def test_with_no_kit_the_studio_makes_a_first_project_and_the_next_start_opens_it_again(tmp_path):
+    folder = tmp_path / "Deck Studio" / "Primeira apresentação"
+    for _ in range(2):
+        with no_kit_studio(tmp_path) as url:
+            listed = projects.call(url, "/api/projects")
+            assert listed["current"] == {"name": "Primeira apresentação", "path": str(folder)}
+            (project,) = listed["projects"]  # no default kit in the list, and no second first project
+            assert {k: project.get(k) for k in ("name", "slug", "path", "format", "language", "here", "url")} == {
+                "name": "Primeira apresentação", "slug": "primeira-apresentacao", "path": str(folder), "format": "html",
+                "language": "pt", "here": True, "url": url}  # its url: the studio runs on the project's own data dir
+            build = wait_until(lambda: (b := projects.call(url, "/api/status")["build"])["ok"] is not None and b,
+                               timeout=60, message="the first build")
+            assert build["ok"], build
+    assert [p.name for p in (tmp_path / "Deck Studio").iterdir()] == ["Primeira apresentação"]
+
+
+def test_a_link_that_ends_in_projetos_opens_on_the_projetos_panel(tmp_path, page):
+    with no_kit_studio(tmp_path) as url:
+        page.goto(url)
+        panel = page.get_by_role("dialog", name="Projetos")
+        expect(page.get_by_role("button", name="Projetos")).to_be_visible()
+        expect(panel).to_be_hidden()
+        page.goto(f"{url}#projetos")
+        page.reload()  # a change of hash alone does not load the page again
+        expect(panel).to_be_visible()
+        expect(panel.get_by_role("list", name="Projetos").get_by_role("listitem").first).to_contain_text(
+            "Primeira apresentação")
