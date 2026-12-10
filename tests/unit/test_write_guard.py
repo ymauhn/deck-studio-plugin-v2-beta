@@ -9,7 +9,7 @@ pytestmark = pytest.mark.skipif(sys.platform != "win32", reason="Windows paths")
 from dataclasses import replace
 
 from deck_studio.config import nexus_go_config
-from deck_studio.core.write_guard import WRITE_TOOLS, create_guard
+from deck_studio.core.write_guard import LEVELS, WRITE_TOOLS, create_guard
 
 # a kit root with a space and an accent, and the NEXUS-GO write policy (contract item 6)
 KIT = "C:\\Users\\voce\\OneDrive\\Área de Trabalho\\deck kit"
@@ -259,3 +259,11 @@ def test_a_write_through_an_ntfs_stream_or_a_short_8_3_name_is_denied():
                 "beamer/academico/LATEXM~1", "deck/src/slides/03-data.html:x"]:
         assert g.check("Write", {"file_path": rel}).behavior == "deny", rel
     assert g.check("Write", {"file_path": "deck/src/slides/03-data.html"}).behavior == "allow"
+
+
+@pytest.mark.parametrize("level", LEVELS)
+def test_the_adapter_asks_before_a_write_to_the_claude_code_settings_or_rules_of_the_kit(level):
+    # the chats load the kit's settings (env, apiKeyHelper); .mcp.json and the rules folder are read the same way
+    g = create_guard(nexus_go_config(KIT))
+    for rel in [".claude/settings.json", ".claude/settings.local.json", ".mcp.json", ".claude/rules/estilo.md"]:
+        assert g.check("Write", {"file_path": rel}, level).behavior == "ask", (level, rel)
