@@ -100,6 +100,10 @@ Depois:
 - **Scripts nos slides:** o deck aparece no app com uma política que bloqueia qualquer script escrito num slide. Assim, nada que o agente escreva num slide consegue aprovar pedidos nem publicar.
 - **Desfazer:** cobre todas as mudanças feitas por arquivo, mas não o que um comando de terminal mudar.
 
+## Versão artefato
+
+A pasta `artefato/` tem o Deck Studio numa página só, para publicar como artefato no claude.ai. Ela abre um deck do kit, edita o texto e o grid, conversa com o Claude pela conta de quem está vendo a página e exporta o deck. O que ela faz, o que não faz e como publicar estão em [artefato/LEIAME.md](artefato/LEIAME.md).
+
 ## Para quem mexe no código
 
 - **Pilha:** Python 3.12 (FastAPI, uvicorn e o Claude Agent SDK) e uma tela em HTML, CSS e JS puros.

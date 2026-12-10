@@ -22,7 +22,8 @@ const K = (() => {
   // the number in the deck's language (decimal comma in Portuguese), with the source's decimals
   const fmt = (v, casas = 0) => new Intl.NumberFormat(lang(), { minimumFractionDigits: casas, maximumFractionDigits: casas }).format(v);
   const signed = (v, casas = 0) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${fmt(Math.abs(v), casas)}`;
-  const color = (c) => (/^c[123]$/.test(c || '') ? `var(--${c})` : c || 'var(--ink-2)');
+  // c1-c3, a hex or a colour name; anything else (a url(), an escape) would reach fill or stroke, so the default
+  const color = (c) => (/^c[123]$/.test(c || '') ? `var(--${c})` : /^(#[0-9a-f]{3,8}|[a-z]+)$/i.test(c || '') ? c : 'var(--ink-2)');
   const still = (o) => o.reduced || document.documentElement.classList.contains('printing');
   // count from a to b in ms; no animation in the PDF nor with reduced motion
   function count(o, a, b, ms, draw) {
