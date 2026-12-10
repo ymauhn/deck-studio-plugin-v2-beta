@@ -24,7 +24,7 @@ export function startDeck(registry, ctx) {
     if (title && !s.classList.contains('s-title')) {
       const hd = document.createElement('header');
       hd.className = 'hd';
-      hd.innerHTML = `<div class="part">${s.dataset.part || ''}</div>`;
+      hd.append(Object.assign(document.createElement('div'), { className: 'part', textContent: s.dataset.part || '' }));
       title.replaceWith(hd);
       hd.append(title, Object.assign(document.createElement('div'), { className: 'rule', innerHTML: '<i></i><i></i><i></i>' }));
     }
@@ -205,11 +205,13 @@ export function startDeck(registry, ctx) {
     $$('.fo', clone).forEach((n) => n.classList.add('off'));
     return clone;
   }
+  // the title is text (its textContent): escaped before it joins the notes' markup
+  const esc = (t) => t.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
   function presenterHTML() {
     const nk = cur + 1 < slides.length ? cur + 1 : null;
     return {
       pos: `${info[cur].label} / ${mainCount} · passo ${frag} de ${info[cur].steps}`,
-      notes: `<h3 style="margin:0 0 .4em;font:650 30px/1.1 var(--font-display)">${info[cur].title}</h3>${info[cur].notes}`,
+      notes: `<h3 style="margin:0 0 .4em;font:650 30px/1.1 var(--font-display)">${esc(info[cur].title)}</h3>${info[cur].notes}`,
       next: nk === null ? null : thumbOf(nk),
     };
   }
